@@ -1,0 +1,112 @@
+{
+  "data_versions": {
+    "raw": 0,
+    "prepared": 1
+  },
+  "registered": {
+    "name": "phishing-url-classifier",
+    "version": "1",
+    "semver": "1.0.0",
+    "alias": "champion"
+  },
+  "served": {
+    "registered_model": "phishing-url-classifier",
+    "registry_version": 1,
+    "alias": "champion",
+    "semver": "1.0.0",
+    "candidate": "char_tfidf_logreg_C10",
+    "threshold": 0.056077,
+    "run_id": "07b3e78d61af4b2bb57d1e99eddac640",
+    "scikit_learn": "1.9.1",
+    "model_sha256": "1dd4077b0b5bf52a1b15397d15b6d45a38d0f33eed711e39238169636e086c8b",
+    "max_url_length": 2048,
+    "max_urls_per_request": 1000
+  },
+  "selection": {
+    "run_id": "07b3e78d61af4b2bb57d1e99eddac640",
+    "model_uri": "models:/m-771a94c895984621b142e2313a6997f0",
+    "registered_version": 1,
+    "selected_candidate": "char_tfidf_logreg_C10",
+    "threshold": 0.05607745991397499,
+    "validation": {
+      "average_precision": 0.9987390147394908,
+      "roc_auc": 0.998515749341808,
+      "precision": 0.9918541215155818,
+      "recall": 0.9957983193277311,
+      "false_positive_rate": 0.005344709228204374,
+      "tp": 13272.0,
+      "fp": 109.0,
+      "tn": 20285.0,
+      "fn": 56.0,
+      "f1": 0.9938223070874986
+    },
+    "format_flag_subgroup": {
+      "average_precision": 0.6659816046011953,
+      "roc_auc": 0.8825670014990404,
+      "precision": 0.509009009009009,
+      "recall": 0.6726190476190477,
+      "false_positive_rate": 0.005344709228204374,
+      "tp": 113.0,
+      "fp": 109.0,
+      "tn": 20285.0,
+      "fn": 55.0,
+      "f1": 0.5794871794871795
+    }
+  },
+  "comparison": [
+    {
+      "candidate": "char_tfidf_logreg_C10",
+      "algorithm": "LogisticRegression",
+      "val_pr_auc": 0.9987390147394908,
+      "val_roc_auc": 0.998515749341808,
+      "val_recall_at_p99": 0.9957983193277311,
+      "val_pr_auc_format_flag_subgroup": 0.6659816046011953,
+      "fit_seconds": 4.7815474169983645
+    },
+    {
+      "candidate": "char_tfidf_sgd_log_loss",
+      "algorithm": "SGDClassifier",
+      "val_pr_auc": 0.9987121113233443,
+      "val_roc_auc": 0.9984792313512638,
+      "val_recall_at_p99": 0.9956482593037215,
+      "val_pr_auc_format_flag_subgroup": 0.6617507121123237,
+      "fit_seconds": 2.812729583005421
+    },
+    {
+      "candidate": "char_tfidf_logreg_C1",
+      "algorithm": "LogisticRegression",
+      "val_pr_auc": 0.998449791075276,
+      "val_roc_auc": 0.9981646600976372,
+      "val_recall_at_p99": 0.9942977190876351,
+      "val_pr_auc_format_flag_subgroup": 0.5670647163223788,
+      "fit_seconds": 4.354302499996265
+    },
+    {
+      "candidate": "char_tfidf_naive_bayes",
+      "algorithm": "ComplementNB",
+      "val_pr_auc": 0.9935506559884065,
+      "val_roc_auc": 0.994700608987343,
+      "val_recall_at_p99": 0.8945078031212484,
+      "val_pr_auc_format_flag_subgroup": 0.5104551407693315,
+      "fit_seconds": 0.32097362499916926
+    },
+    {
+      "candidate": "url_format_rules",
+      "algorithm": "LogisticRegression",
+      "val_pr_auc": 0.9923768689018814,
+      "val_roc_auc": 0.9936974789915967,
+      "val_recall_at_p99": 0.9873949579831933,
+      "val_pr_auc_format_flag_subgroup": 0.008170411438576015,
+      "fit_seconds": 6.50767050000286
+    },
+    {
+      "candidate": "majority_class",
+      "algorithm": "DummyClassifier",
+      "val_pr_auc": 0.3952315995492557,
+      "val_roc_auc": 0.5,
+      "val_recall_at_p99": 0.0,
+      "val_pr_auc_format_flag_subgroup": 0.008170411438576015,
+      "fit_seconds": 4.641261624994513
+    }
+  ]
+}

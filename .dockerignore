@@ -1,0 +1,6 @@
+*
+!serving/requirements.txt
+!serving/app.py
+!serving/model/
+!phishing/__init__.py
+!phishing/features.py

@@ -1,0 +1,205 @@
+{
+  "api_health": {
+    "status": "ok",
+    "registered_model": "phishing-url-classifier",
+    "registry_version": 1,
+    "alias": "champion",
+    "semver": "1.0.0",
+    "candidate": "char_tfidf_logreg_C10",
+    "threshold": 0.056077
+  },
+  "batch_versions": {
+    "clean_test": 0,
+    "random_values": 1,
+    "swapped_columns": 2,
+    "schema_change": 3,
+    "attacker_adaptation": 4
+  },
+  "batch_table_history": [
+    {
+      "version": 0,
+      "rows": 33462,
+      "description": "clean test batch (held-out test split)"
+    },
+    {
+      "version": 1,
+      "rows": 33462,
+      "description": "random_values: made from version 0"
+    },
+    {
+      "version": 2,
+      "rows": 33462,
+      "description": "swapped_columns: made from version 0"
+    },
+    {
+      "version": 3,
+      "rows": 33462,
+      "description": "schema_change: made from version 0"
+    },
+    {
+      "version": 4,
+      "rows": 31447,
+      "description": "attacker_adaptation: made from version 0"
+    }
+  ],
+  "api_vs_offline": {
+    "rows": 33462,
+    "max_abs_score_difference": 1.734723475976807e-18,
+    "same_flag": 33462
+  },
+  "validation_baseline": {
+    "average_precision": 0.9987390147394908,
+    "roc_auc": 0.998515749341808,
+    "precision": 0.9918541215155818,
+    "recall": 0.9957983193277311,
+    "false_positive_rate": 0.005344709228204374,
+    "tp": 13272,
+    "fp": 109,
+    "tn": 20285,
+    "fn": 56,
+    "f1": 0.9938223070874986
+  },
+  "test": {
+    "average_precision": 0.999060748464667,
+    "roc_auc": 0.9989466802349304,
+    "precision": 0.9914040114613181,
+    "recall": 0.9964380447139067,
+    "false_positive_rate": 0.005624907485074259,
+    "tp": 13148,
+    "fp": 114,
+    "tn": 20153,
+    "fn": 47,
+    "f1": 0.993914653966814
+  },
+  "test_format_flag_subgroup": {
+    "average_precision": 0.6962543828840754,
+    "roc_auc": 0.9107701150677417,
+    "precision": 0.49107142857142855,
+    "recall": 0.7142857142857143,
+    "false_positive_rate": 0.005624907485074259,
+    "tp": 110,
+    "fp": 114,
+    "tn": 20153,
+    "fn": 44,
+    "f1": 0.5820105820105821
+  },
+  "attacker_adaptation": {
+    "average_precision": 0.7982060619321999,
+    "roc_auc": 0.8062908200652126,
+    "precision": 0.9777647747220597,
+    "recall": 0.4482296137339056,
+    "false_positive_rate": 0.005626017865074273,
+    "tp": 5013,
+    "fp": 114,
+    "tn": 20149,
+    "fn": 6171,
+    "f1": 0.6146772116976273
+  },
+  "monitoring_summary": [
+    {
+      "batch": "clean_test",
+      "date": "2026-11-30",
+      "rejected_share": 0.0,
+      "inputs": 33462,
+      "drifted_columns_share": 0.0,
+      "drift_url_length": 0.016921207173143726,
+      "drift_host_length": 0.019989340510546762,
+      "drift_path_length": 0.023065022145201775,
+      "drift_digit_count": 0.015534360948776978,
+      "drift_special_char_count": 0.01792347212581728,
+      "drift_dot_count_host": 0.058662344494271296,
+      "drift_has_https": 0.027855024394028653,
+      "drift_has_www": 0.032982629327901525,
+      "drift_is_root_path": 0.047007774961562214,
+      "drift_is_ip_host": 0.000987805065959687,
+      "drift_score": 0.0018905112259825548,
+      "precision": 0.9914040114613181,
+      "recall": 0.9964380447139067,
+      "alerts": 0
+    },
+    {
+      "batch": "random_values",
+      "date": "2026-12-01",
+      "rejected_share": 0.15462315462315462,
+      "inputs": 33462,
+      "drifted_columns_share": 0.9090909090909091,
+      "drift_url_length": 22.938599601305615,
+      "drift_host_length": 0.4964928091665863,
+      "drift_path_length": 0.1856686753064197,
+      "drift_digit_count": 9.62435028011501,
+      "drift_special_char_count": 67.9576626270495,
+      "drift_dot_count_host": 1.1121305990018933,
+      "drift_has_https": 0.5454271689429997,
+      "drift_has_www": 0.6082280764212391,
+      "drift_is_root_path": 0.1410798431927189,
+      "drift_is_ip_host": 0.013400775230353448,
+      "drift_score": 0.2151361947764202,
+      "precision": NaN,
+      "recall": NaN,
+      "alerts": 12
+    },
+    {
+      "batch": "swapped_columns",
+      "date": "2026-12-02",
+      "rejected_share": 0.0,
+      "inputs": 33462,
+      "drifted_columns_share": 0.9090909090909091,
+      "drift_url_length": 1.0216236083968147,
+      "drift_host_length": 1.8496074989142126,
+      "drift_path_length": 0.20945964708939913,
+      "drift_digit_count": 0.7975489817654076,
+      "drift_special_char_count": 1.9182786784810193,
+      "drift_dot_count_host": 3.7071909072074734,
+      "drift_has_https": 1.884866148993604,
+      "drift_has_www": 1.9388040984597557,
+      "drift_is_root_path": 0.3205415626629024,
+      "drift_is_ip_host": 0.049971750150145995,
+      "drift_score": 1.239275728335285,
+      "precision": NaN,
+      "recall": NaN,
+      "alerts": 11
+    },
+    {
+      "batch": "schema_change",
+      "date": "2026-12-03",
+      "rejected_share": 1.0,
+      "inputs": 33462,
+      "drifted_columns_share": NaN,
+      "drift_url_length": NaN,
+      "drift_host_length": NaN,
+      "drift_path_length": NaN,
+      "drift_digit_count": NaN,
+      "drift_special_char_count": NaN,
+      "drift_dot_count_host": NaN,
+      "drift_has_https": NaN,
+      "drift_has_www": NaN,
+      "drift_is_root_path": NaN,
+      "drift_is_ip_host": NaN,
+      "drift_score": NaN,
+      "precision": NaN,
+      "recall": NaN,
+      "alerts": 1
+    },
+    {
+      "batch": "attacker_adaptation",
+      "date": "2026-12-04",
+      "rejected_share": 0.0,
+      "inputs": 31447,
+      "drifted_columns_share": 0.8181818181818182,
+      "drift_url_length": 0.14049048337976175,
+      "drift_host_length": 0.07829309020778147,
+      "drift_path_length": 0.20945964708939913,
+      "drift_digit_count": 0.11092916201705974,
+      "drift_special_char_count": 0.15711976738394745,
+      "drift_dot_count_host": 0.30126570687941434,
+      "drift_has_https": 0.530541651742186,
+      "drift_has_www": 0.5156257588233788,
+      "drift_is_root_path": 0.3205415626629024,
+      "drift_is_ip_host": 0.049971750150145995,
+      "drift_score": 0.6446594315831412,
+      "precision": 0.9777647747220597,
+      "recall": 0.4482296137339056,
+      "alerts": 11
+    }
+  ]
+}

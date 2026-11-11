@@ -1,0 +1,60 @@
+{
+  "cleaning": {
+    "raw_rows": 235795,
+    "urls_with_conflicting_labels": 0,
+    "duplicate_rows_removed": 425,
+    "over_length_rows_removed": 8,
+    "prepared_rows": 235362,
+    "groups": 197706,
+    "rows_per_split": {
+      "train": 168178,
+      "validation": 33722,
+      "test": 33462
+    },
+    "groups_in_more_than_one_split": 0
+  },
+  "eda_train_validation": {
+    "rows": 201900,
+    "phishing_share": 0.4324764735017335,
+    "rows_per_split": {
+      "train": 168178,
+      "validation": 33722
+    },
+    "phishing_share_per_split": {
+      "train": 0.4399,
+      "validation": 0.3952
+    },
+    "median_url_length_by_class": {
+      "0": 27.0,
+      "1": 34.0
+    },
+    "format_flag_rate_by_class": {
+      "0": {
+        "has_https": 1.0,
+        "has_www": 1.0,
+        "is_root_path": 1.0
+      },
+      "1": {
+        "has_https": 0.4884,
+        "has_www": 0.4123,
+        "is_root_path": 0.7286
+      }
+    },
+    "share_with_all_three_flags_by_class": {
+      "0": 1.0,
+      "1": 0.0105
+    }
+  },
+  "versions": [
+    {
+      "version": 0,
+      "rows": 235795,
+      "description": "clean base: 235795 source rows, dataset sha256 0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a"
+    },
+    {
+      "version": 1,
+      "rows": 235362,
+      "description": "prepared from version 0: deduplicated, length <= 2048, website groups, split"
+    }
+  ]
+}

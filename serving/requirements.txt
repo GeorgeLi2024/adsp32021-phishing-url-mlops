@@ -1,0 +1,9 @@
+# Serving image only (pinned to the versions used for training).
+fastapi==0.150.0
+uvicorn==0.54.0
+pydantic==2.14.3
+scikit-learn==1.9.1
+scipy==1.18.1
+numpy==2.5.4
+pandas==2.3.3
+joblib==1.6.0

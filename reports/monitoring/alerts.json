@@ -1,0 +1,177 @@
+[
+  {
+    "batch": "random_values",
+    "test": "Mean value of 'rejected': Less or Equal 0.010",
+    "description": "Mean value of 'rejected': Actual value 0.155 >= 0.010"
+  },
+  {
+    "batch": "random_values",
+    "test": "Share of Drifted Columns: Less 0.500",
+    "description": "Share of Drifted Columns: Actual value 0.909 >= 0.500"
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column url_length",
+    "description": "Drift score is 22.94. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column host_length",
+    "description": "Drift score is 0.50. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column path_length",
+    "description": "Drift score is 0.19. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column digit_count",
+    "description": "Drift score is 9.62. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column special_char_count",
+    "description": "Drift score is 67.96. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column dot_count_host",
+    "description": "Drift score is 1.11. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column has_https",
+    "description": "Drift score is 0.55. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column has_www",
+    "description": "Drift score is 0.61. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column is_root_path",
+    "description": "Drift score is 0.14. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "random_values",
+    "test": "Value Drift for column score",
+    "description": "Drift score is 0.22. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Share of Drifted Columns: Less 0.500",
+    "description": "Share of Drifted Columns: Actual value 0.909 >= 0.500"
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column url_length",
+    "description": "Drift score is 1.02. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column host_length",
+    "description": "Drift score is 1.85. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column path_length",
+    "description": "Drift score is 0.21. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column digit_count",
+    "description": "Drift score is 0.80. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column special_char_count",
+    "description": "Drift score is 1.92. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column dot_count_host",
+    "description": "Drift score is 3.71. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column has_https",
+    "description": "Drift score is 1.88. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column has_www",
+    "description": "Drift score is 1.94. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column is_root_path",
+    "description": "Drift score is 0.32. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "swapped_columns",
+    "test": "Value Drift for column score",
+    "description": "Drift score is 1.24. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "schema_change",
+    "test": "Mean value of 'rejected': Less or Equal 0.010",
+    "description": "Mean value of 'rejected': Actual value 1.000 >= 0.010"
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Share of Drifted Columns: Less 0.500",
+    "description": "Share of Drifted Columns: Actual value 0.818 >= 0.500"
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column url_length",
+    "description": "Drift score is 0.14. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column path_length",
+    "description": "Drift score is 0.21. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column digit_count",
+    "description": "Drift score is 0.11. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column special_char_count",
+    "description": "Drift score is 0.16. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column dot_count_host",
+    "description": "Drift score is 0.30. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column has_https",
+    "description": "Drift score is 0.53. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column has_www",
+    "description": "Drift score is 0.52. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column is_root_path",
+    "description": "Drift score is 0.32. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Value Drift for column score",
+    "description": "Drift score is 0.64. The drift detection method is Wasserstein distance (normed). The drift threshold is 0.10."
+  },
+  {
+    "batch": "attacker_adaptation",
+    "test": "Recall metric: Greater or Equal 0.946",
+    "description": "Recall metric: Actual value 0.448 < 0.946"
+  }
+]
