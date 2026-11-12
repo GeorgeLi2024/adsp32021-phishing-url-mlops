@@ -150,17 +150,22 @@ def click_if_present(page, text: str) -> None:
 # =============================================================================
 
 def show_more_columns(page) -> None:
-    """Show the metric and estimator columns of the runs table. The "Show more columns" link opens
-    MLflow's column picker; the wanted columns are ticked there and the picker is closed."""
-    more = page.get_by_text("Show more columns").first
-    if more.count():
-        more.click()
+    """Show the metric and estimator columns of the runs table through the visible "Columns"
+    button and its checkbox list. A column that cannot be ticked is skipped (and printed), so
+    the picture is still taken with the columns MLflow shows by default."""
+    try:
+        page.get_by_role("button", name="Columns").locator("visible=true").first.click(timeout=10_000)
         page.wait_for_timeout(1000)
+    except Exception as error:
+        print(f"columns picker not opened: {str(error).splitlines()[0][:120]}")
+        return
     for name in ("val_average_precision", "trial_seconds", "estimator"):
-        item = page.get_by_text(name, exact=True).first
-        if item.count():
-            item.click()
+        try:
+            page.get_by_text(name, exact=True).locator("visible=true").first.click(timeout=5_000)
             page.wait_for_timeout(500)
+        except Exception as error:
+            print(f"column {name} not ticked: {str(error).splitlines()[0][:120]}")
+    page.screenshot(path=str(OUT / "_columns_picker.png"))
     page.keyboard.press("Escape")
     page.mouse.click(1200, 700)
 

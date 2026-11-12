@@ -32,7 +32,11 @@ jobs:
                   for i in range(6):
                       with mlflow.start_run(run_name=f"trial-{i:03d}-lgbm", nested=True):
                           mlflow.set_tags({"kind": "automl_trial", "estimator": "lgbm"})
-                          mlflow.log_metric("val_average_precision", 0.9 + i / 100)
+                          mlflow.log_params({"estimator": "lgbm", "data_version": version, "feature_version": 1,
+                                             **{f"hp_{k}": i for k in ("n_estimators", "num_leaves", "learning_rate",
+                                                "min_child_samples", "log_max_bin", "colsample_bytree")}})
+                          mlflow.log_metrics({"val_average_precision": 0.9 + i / 100, "trial_seconds": 100.0 + i,
+                                              "search_wall_clock_seconds": 200.0 + i})
           PY
       - name: Screenshot
         run: |
