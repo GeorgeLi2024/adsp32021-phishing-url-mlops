@@ -1,6 +1,9 @@
-*
-!serving/requirements.txt
-!serving/app.py
-!serving/model/
-!phishing/__init__.py
-!phishing/features.py
+# Keep the build context small; every Dockerfile copies only the files it names.
+.git
+.github
+.runtime
+.env
+reports
+tests
+docs
+**/__pycache__
