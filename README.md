@@ -1,5 +1,7 @@
 # Phishing URL detection: an MLOps pipeline
 
+[![MLOps pipeline](https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/workflows/mlops-pipeline.yml/badge.svg)](https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/workflows/mlops-pipeline.yml)
+
 George Li, ADSP 32021 MLOps and Inference Engineering, final project (team of one).
 
 The model reads a raw URL and returns the probability that it is a phishing link. It
@@ -95,9 +97,11 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
   like the others, but `data.model_data()` keeps only training and validation rows
   (`config.MODEL_SPLITS`), and EDA, AutoML, model selection and the threshold all work on
   its output. The name of the test split appears only in `phishing/config.py` (where it is
-  defined) and `phishing/validation.py`, which reads the test rows for the first time when
-  the production validation DAG sends them to the deployed API and then releases their
-  labels. `tools/check_isolation.py` parses every source file and fails CI if any other file
+  defined) and `phishing/validation.py`, which first selects the test rows when the
+  production validation DAG sends them to the deployed API and then releases their labels.
+  Cleaning and the split assignment (`data.prepare`) run over every row once, because each
+  row has to be assigned a split; no fit, tuning, model selection or threshold uses a test
+  row. `tools/check_isolation.py` parses every source file and fails CI if any other file
   names the test split.
 - **EDA finding.** Every legitimate URL in the dataset is a bare `https://www.<domain>` home
   page, while about 1% of phishing URLs are. A model can score well just by checking that
@@ -162,7 +166,7 @@ ends, the stack is still running:
 | What | Address |
 |---|---|
 | Airflow (no login on localhost) | http://localhost:8080 |
-| MLflow tracking and registry | http://localhost:5000 |
+| MLflow tracking and registry | http://localhost:5001 (set `MLFLOW_PORT` to change it) |
 | API interactive docs | http://localhost:8000/docs |
 | Evidently dashboard | http://localhost:8001 |
 
@@ -188,7 +192,7 @@ The Airflow tasks, in order:
 |---|---|---|
 | `phishing_training` | `ingest` > `version_raw` > `prepare_v1` > `eda_v1` > `automl_v1` > `rollback_and_prepare_v2` > `eda_v2` > `automl_v2` > `register` > `export` | Delta `urls` v0 to v2, MLflow runs and registry, `reports/data_preparation.json`, `model_comparison.csv`, `automl_summary.json`, `automl_trials.csv`, `training_summary.json`, figures, `serving/model/` |
 | `phishing_production_validation` | `reset_state` > `prepare_clean_batch` > `send_clean_test` > `release_labels_clean_test` > `compare_with_baseline` > `monitor_clean_test` > for each corruption `make_`, `send_`, (`release_labels_`), `monitor_` > `summarize` | Delta `production_batches` v0 to v4, the prediction log, `reports/production_validation.json` |
-| `phishing_monitoring` (every 5 minutes, and after each batch) | `check_api_health` > `find_new_batches` > `run_checks` > `raise_alerts` | Evidently snapshots, `reports/monitoring/monitoring_summary.csv`, `alerts.json`, one HTML report per batch |
+| `phishing_monitoring` (every 5 minutes, and after each batch) | `check_api_health` > `find_new_batches` > `run_checks` > `raise_alerts` | Evidently snapshots, `reports/monitoring/monitoring_summary.csv`, `alerts.json`, one HTML report per batch (CI artifact only) |
 
 ### Running one piece by hand
 
@@ -249,10 +253,10 @@ table in the job summary).
 | `random_values` | 30% of URLs replaced by random strings of 300 to 4,000 characters | out-of-bounds values | any check |
 | `swapped_columns` | the row-id and URL columns swapped, so ids arrive as URLs | swapped feature columns | any check |
 | `schema_change` | the URL field renamed, so requests carry `links` | changed schema | the rejected-share check (every request is refused with 422) |
-| `attacker_adaptation` | phishing URLs rewritten as `https://www.<host>` with no path | concept drift (labels known) | the recall check, once labels arrive |
+| `attacker_adaptation` | phishing URLs rewritten as `https://www.<host>` with no path | concept drift (labels known) | any check; the recall it reaches is measured and printed, not required to fall |
 
 `tools/check_alerts.py` fails unless the clean batch raises zero alerts and every corrupted
-batch raises at least one (with the two special cases above).
+batch raises at least one (and the schema change is caught by the rejected-share check).
 
 ## Model versions
 
@@ -293,7 +297,7 @@ Download an artifact with `gh run download <run id> -n evidence-<run number>`.
 | Containerized deployment, real-time predictions | `Dockerfile`, `reports/api_demo.txt`, `screenshots/api_docs.png`, the `tests/test_live_api.py` output in the log |
 | Monitoring dashboard | `screenshots/evidently_dashboard.png` |
 | Baseline validation | `reports/production_validation.json` (`api_vs_offline`, `validation_baseline`, `test`), `figures/test_confusion_matrix.png` |
-| Drift simulation and anomaly verification | `reports/monitoring/` (`monitoring_summary.csv`, `alerts.json`, `alert_check.txt`, one HTML report per batch), `screenshots/airflow_monitoring_runs.png`, `evidently_drift_random_values.png`, `evidently_tests_attacker.png` |
+| Drift simulation and anomaly verification | `reports/monitoring/` (`monitoring_summary.csv`, `alerts.json`, `alert_check.txt`; the HTML report per batch is in the CI artifact only), `screenshots/airflow_monitoring_runs.png`, `evidently_drift_random_values.png`, `evidently_tests_attacker.png` |
 | Reproducibility | `logs/versions.txt` (image digests), `logs/pip-freeze-*.txt`, the workflow run |
 
 ## Repository
@@ -343,10 +347,11 @@ The result tables are written here by `tools/update_readme.py` from the files of
   Dockerfiles; the CI artifact lists the image digests and the `pip freeze` of both images.
 - The dataset is checked against its SHA-256; the split depends only on a hash of each
   website group and seed 2026; FLAML, the corruptions and the baselines use seed 2026.
-  Rerunning gives the same data versions, splits, baselines, thresholds and alert pattern.
+  Rerunning gives the same data versions, splits, baselines and corruptions; the chosen model,
+  its threshold and the exact alert counts can differ a little.
 - **AutoML tolerance.** FLAML picks estimators partly by measured trial time, so a rerun on
   another machine can choose a slightly different configuration. AutoML metrics are
-  comparable within about 0.002 PR-AUC; the registered model, its exact configuration and the
+  comparable but not identical; the registered model, its exact configuration and the
   MLflow run id are the record of what was deployed. Exact replay of the chosen
   configuration is not built.
 - Every legitimate URL in this dataset is a home page, so the test numbers are higher than

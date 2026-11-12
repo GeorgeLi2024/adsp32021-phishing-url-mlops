@@ -2,8 +2,8 @@
 
 Run by the `phishing_production_validation` Airflow DAG, one step per task:
 
-1. Baseline validation. The held-out test URLs, untouched until now, are sent to the
-   API as batch `clean_test`. Then the test labels are released, the API's scores are
+1. Baseline validation. The held-out test URLs, which no fit, tuning, model selection or
+   threshold has used, are sent to the API as batch `clean_test`. Then the test labels are released, the API's scores are
    compared with the registered model run offline, and test performance is compared
    with the validation baseline. The monitoring must raise no alert on this batch.
 2. Drift simulation. Four corrupted copies of the clean batch (phishing/corruptions.py)
@@ -12,9 +12,10 @@ Run by the `phishing_production_validation` Airflow DAG, one step per task:
    sent to the API; the monitoring DAG is triggered after each one and must raise at
    least one alert.
 
-This is the ONLY module that reads the test split (tools/check_isolation.py enforces
-it): `clean_batch_from_test_split` below is the first read of test rows and labels
-anywhere in the project.
+This is the ONLY module that selects the test split (tools/check_isolation.py enforces
+it). Cleaning and the split assignment (data.prepare) touch every row once, because each
+row needs a split; `clean_batch_from_test_split` below is the first place the test rows
+and their labels are picked out and used.
 """
 
 import shutil
@@ -65,7 +66,7 @@ def reset_state() -> None:
 
 def clean_batch_from_test_split() -> pd.DataFrame:
     """The held-out test rows of the champion's data version: the clean production batch.
-    First read of test rows, and of their labels, in the whole project."""
+    The first place the test rows and their labels are picked out and used."""
     version = read_json(config.SERVING_MODEL_DIR / "model_info.json")["data_version"]
     frame = data.load_version(config.URLS_TABLE, version)
     test = frame[frame["split"] == config.TEST_SPLIT]

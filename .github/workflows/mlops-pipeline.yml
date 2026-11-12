@@ -13,6 +13,8 @@ name: MLOps pipeline
 on:
   push:
     branches: [main]
+    # Committing the README and reports/ of a finished run must not start another run.
+    paths-ignore: ["README.md", "reports/**"]
   workflow_dispatch:
     inputs:
       automl_time_budget_s:
@@ -36,6 +38,7 @@ env:
   AUTOML_N_JOBS: ${{ inputs.automl_n_jobs || (github.event.repository.private && '2' || '4') }}
   GIT_SHA: ${{ github.sha }}
   PYTHONUNBUFFERED: "1"
+  DO_NOT_TRACK: "1"
 
 jobs:
   checks:
@@ -152,9 +155,15 @@ jobs:
           { echo "== API image =="; docker run --rm --entrypoint pip "$(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^phishing-url-api:' | head -1)" freeze; } \
             > logs/pip-freeze-api.txt 2>&1 || true
 
-      - name: Slide deck from the pipeline's own outputs
+      - name: README result tables from the pipeline's own outputs
         if: always()
         continue-on-error: true
+        run: python tools/update_readme.py --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+      # No continue-on-error: a missing screenshot still writes the deck (with a placeholder)
+      # but turns the job red, so it cannot pass unnoticed.
+      - name: Slide deck from the pipeline's own outputs
+        if: always()
         run: python tools/build_slides.py . reports/ADSP-32021-Final-Project-George-Li.pptx
 
       - name: Summary of the run
@@ -167,6 +176,7 @@ jobs:
         with:
           name: evidence-${{ github.run_number }}
           path: |
+            README.md
             reports/
             logs/
             .runtime/export/
