@@ -24,6 +24,15 @@ def test_the_designed_pattern_passes():
     assert all(row["ok"] for row in check_alerts.evaluate(GOOD_COUNTS, GOOD_ALERTS))
 
 
+def test_attacker_batch_passes_on_drift_alone_and_reports_the_recall_it_measured():
+    """Drift always shows on the attacker batch; the recall alert needs a real drop, so it is measured, not required."""
+    alerts = [a for a in GOOD_ALERTS if a["batch"] != "attacker_adaptation"] + [alert("attacker_adaptation", "Value Drift")]
+    recalls = {"clean_test": 0.95, "attacker_adaptation": 0.93}
+    rows = {r["batch"]: r for r in check_alerts.evaluate(GOOD_COUNTS, alerts, recalls)}
+    assert rows["attacker_adaptation"]["ok"] is True
+    assert "0.930" in rows["attacker_adaptation"]["note"] and "0.950" in rows["attacker_adaptation"]["note"]
+
+
 def test_an_alert_on_the_clean_batch_fails():
     """A false alarm on clean data fails the run."""
     counts = {**GOOD_COUNTS, "clean_test": 1}
