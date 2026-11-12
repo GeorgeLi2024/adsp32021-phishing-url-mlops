@@ -37,7 +37,7 @@ def fail(message: str) -> None:
 
 def main() -> None:
     """Load the DAG folder and assert every DAG, task and edge the pipeline relies on."""
-    bag = DagBag(dag_folder=str(DAGS), include_examples=False)
+    bag = DagBag(dag_folder=str(DAGS))
     if bag.import_errors:
         fail(f"import errors: {bag.import_errors}")
     expected = {"phishing_training", "phishing_monitoring", "phishing_production_validation"}
