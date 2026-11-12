@@ -24,10 +24,14 @@ docker compose version >/dev/null || { echo "docker compose v2 is required" >&2;
 command -v python3 >/dev/null || { echo "python3 is required (standard library only)" >&2; exit 1; }
 
 [ -f .env ] || cp .env.example .env
+export MLFLOW_PORT="${MLFLOW_PORT:-5001}"   # 5000 is taken by AirPlay Receiver on macOS 12 and later
 export AIRFLOW_UID="${AIRFLOW_UID:-$(id -u)}"
 export GIT_SHA="${GIT_SHA:-$(git rev-parse --short HEAD 2>/dev/null || echo unknown)}"
 # The folders the containers write to are created here, so they belong to you, not to root.
 mkdir -p .runtime/{data,mlartifacts,logs,workspace,airflow-logs,state,export} reports serving/model
+
+# Outputs of an earlier run (the committed evidence, for example) must not mix with this run's.
+find reports -mindepth 1 ! -name .gitkeep -delete 2>/dev/null || true
 
 step "1/8 Build images and start Postgres, MLflow and Airflow"
 docker compose build
@@ -68,4 +72,4 @@ python3 tools/check_alerts.py
 
 echo
 echo "Pipeline finished in $((SECONDS - started)) seconds."
-echo "Airflow http://localhost:8080  MLflow http://localhost:5000  API docs http://localhost:8000/docs  Evidently http://localhost:8001"
+echo "Airflow http://localhost:8080  MLflow http://localhost:${MLFLOW_PORT}  API docs http://localhost:8000/docs  Evidently http://localhost:8001"

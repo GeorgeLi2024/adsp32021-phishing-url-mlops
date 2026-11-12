@@ -13,6 +13,7 @@ but Python 3 and Docker. Airflow commands run inside the scheduler container.
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -77,7 +78,7 @@ def wait_http(url: str, timeout: int) -> None:
 def wait_stack(timeout: int) -> None:
     """Wait for the Airflow API server, MLflow and the registration of the three DAGs."""
     wait_http("http://localhost:8080/api/v2/monitor/health", timeout)
-    wait_http("http://localhost:5000/health", timeout)
+    wait_http(f"http://localhost:{os.environ.get('MLFLOW_PORT', '5001')}/health", timeout)
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:

@@ -61,7 +61,7 @@ def test_services_find_each_other_by_name():
     assert "mlflow:5000" in spec["services"]["mlflow"]["environment"]["MLFLOW_SERVER_ALLOWED_HOSTS"]
     assert env["PHISHING_RUNTIME_DIR"] == "/opt/project/.runtime"
     published = {name: service.get("ports", []) for name, service in spec["services"].items()}
-    assert published["airflow-apiserver"] == ["8080:8080"] and published["mlflow"] == ["5000:5000"]
+    assert published["airflow-apiserver"] == ["8080:8080"] and published["mlflow"] == ["${MLFLOW_PORT:-5001}:5000"]
     assert published["api"] == ["8000:8000"] and published["evidently-ui"] == ["8001:8001"]
 
 

@@ -67,7 +67,9 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "airflow"]
+      # -h localhost uses TCP, which the server only opens after its first-start init scripts
+      # have run; the default Unix socket already answers while they are still running.
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "airflow", "-d", "mlflow"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -78,6 +80,7 @@ services:
       dockerfile: docker/mlflow.Dockerfile
     image: phishing-mlflow:local
     user: "${AIRFLOW_UID:-50000}:0"
+    restart: on-failure
     command:
       - mlflow
       - server
@@ -89,13 +92,14 @@ services:
       - --serve-artifacts
     environment:
       # MLflow 3 refuses requests whose Host header it does not know (DNS-rebinding guard):
-      # the other containers call it as mlflow:5000, a browser as localhost:5000.
-      MLFLOW_SERVER_ALLOWED_HOSTS: mlflow:5000,mlflow,localhost:5000,localhost,127.0.0.1:5000,127.0.0.1
+      # the other containers call it as mlflow:5000, a browser as localhost:<published port>.
+      MLFLOW_SERVER_ALLOWED_HOSTS: mlflow:5000,mlflow,localhost:${MLFLOW_PORT:-5001},localhost,127.0.0.1:${MLFLOW_PORT:-5001},127.0.0.1
       HOME: /tmp
     volumes:
       - ./.runtime/mlartifacts:/mlartifacts
     ports:
-      - "5000:5000"
+      # Host port 5001: macOS 12 and later keep 5000 for the AirPlay Receiver.
+      - "${MLFLOW_PORT:-5001}:5000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -115,6 +119,7 @@ services:
   airflow-apiserver:
     <<: *airflow-common
     command: ["api-server"]
+    restart: on-failure
     ports:
       - "8080:8080"
     healthcheck:
@@ -127,10 +132,12 @@ services:
   airflow-scheduler:
     <<: *airflow-common
     command: ["scheduler"]
+    restart: on-failure
 
   airflow-dag-processor:
     <<: *airflow-common
     command: ["dag-processor"]
+    restart: on-failure
 
   api:
     profiles: ["serve"]
