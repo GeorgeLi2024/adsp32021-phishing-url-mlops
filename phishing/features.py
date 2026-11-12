@@ -1,13 +1,17 @@
-"""Numeric descriptions of a raw URL string.
+"""Numeric and text descriptions of a raw URL string.
 
-These features are used in two places:
-- the "URL format rules" baseline model (three yes/no format flags), and
+These functions are used in three places:
+- the "URL format rules" baseline model (three yes/no format flags),
 - the monitoring reports, which compare the URLs the API receives with the URLs
-  the model was validated on.
-The main model does not use them; it reads the raw URL text directly.
+  the model was validated on, and
+- the text normalization of data version 2, which is also a step inside the
+  version 2 model so the API can keep taking raw URLs.
+This file imports nothing from the rest of the project, because the API image
+carries it (a saved model refers to `normalize_urls` and `format_flags` by name).
 """
 
 import ipaddress
+import re
 from urllib.parse import urlsplit
 
 import numpy as np
@@ -21,6 +25,9 @@ MONITORED_FEATURES = [
 # The three format flags shared by every legitimate URL in the dataset (see README, EDA).
 FORMAT_FLAGS = ["has_https", "has_www", "is_root_path"]
 
+_SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.\-]*://")
+_WWW = re.compile(r"^www\.", re.IGNORECASE)
+
 
 def _host_and_path(url: str) -> tuple[str, str]:
     """Split a URL into host and path; text that is not a URL gives an empty host."""
@@ -32,6 +39,7 @@ def _host_and_path(url: str) -> tuple[str, str]:
 
 
 def _is_ip(host: str) -> bool:
+    """True when the host is an IPv4 or IPv6 address instead of a domain name."""
     try:
         ipaddress.ip_address(host)
         return True
@@ -67,3 +75,21 @@ def format_flags(urls) -> np.ndarray:
     that calls it can be saved and loaded with the model.
     """
     return url_features(urls)[FORMAT_FLAGS].to_numpy(dtype=float)
+
+
+def normalize_url_text(url: str) -> str:
+    """Data version 2 text: the scheme, a leading `www.` and trailing slashes removed.
+
+    The EDA found that every legitimate URL in the dataset is `https://www.<domain>`
+    with no path, so these three pieces of format alone separate the classes. Version
+    2 removes the first two (and the trailing slash that marks a bare domain) so the
+    model has to learn from the rest of the string.
+    """
+    text = _SCHEME.sub("", str(url).strip())
+    text = _WWW.sub("", text)
+    return text.rstrip("/")
+
+
+def normalize_urls(urls) -> list[str]:
+    """`normalize_url_text` over a sequence of URLs; the model step of data version 2."""
+    return [normalize_url_text(url) for url in urls]
