@@ -4,7 +4,7 @@ The real pipeline spends 25 minutes in the training DAG before it reaches these 
 This test runs the same FLAML call (same settings from config.py), the same estimator
 families, the trial logging, the servable pipeline and the MLflow model round trip on 600
 synthetic URLs, so a package incompatibility fails the fast checks job, not the long one.
-MLflow writes to a temporary local file store, not to the tracking server.
+MLflow writes to a temporary SQLite database, not to the tracking server.
 """
 
 import joblib
@@ -79,7 +79,10 @@ def test_flaml_search_trials_pipeline_and_mlflow_round_trip(features, tmp_path):
     scores = phishing_scores(pipeline, urls[400:])
     train.assert_scores_equal(scores, automl_search.predict_proba(x_val)[:, 1])
 
-    mlflow.set_tracking_uri(f"file://{tmp_path / 'mlruns'}")
+    # MLflow 3 refuses the plain file store, so the round trip uses the same kind of database
+    # backend as the real server (SQLite here, Postgres in the stack).
+    mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
+    mlflow.create_experiment("smoke", artifact_location=str(tmp_path / "artifacts"))
     mlflow.set_experiment("smoke")
     with mlflow.start_run(run_name="data-v2"):
         automl.log_trials(trials, 2, best)
