@@ -88,6 +88,14 @@ def test_every_requirement_is_pinned_and_the_images_agree():
     assert int(training["xgboost"].split(".")[0]) < 3, "flaml[automl] requires xgboost below 3"
 
 
+def test_the_dashboard_image_pins_the_pandas_and_numpy_of_the_pipeline():
+    """evidently 0.7.23 fails to import with an unpinned (newer) pandas, so the UI image pins what the pipeline uses."""
+    training = pins("requirements.txt")
+    dockerfile = (ROOT / "docker" / "evidently.Dockerfile").read_text()
+    for package in ("evidently", "pandas", "numpy"):
+        assert f"{package}=={training[package]}" in dockerfile, package
+
+
 def test_dags_call_steps_that_exist():
     """Every step name in a DAG file is a step phishing/steps.py can run."""
     known = set(steps.SIMPLE_STEPS) | steps.VALIDATION_STEPS | steps.MONITORING_STEPS
