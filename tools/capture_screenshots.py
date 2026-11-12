@@ -26,7 +26,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "reports" / "screenshots"
-AIRFLOW, MLFLOW, API, EVIDENTLY = ("http://localhost:8080", "http://localhost:5000",
+AIRFLOW, MLFLOW, API, EVIDENTLY = ("http://localhost:8080", f"http://localhost:{os.environ.get('MLFLOW_PORT', '5001')}",
                                    "http://localhost:8000", "http://localhost:8001")
 EXPERIMENT = "phishing-url-detection"
 MODEL = "phishing-url-classifier"
@@ -84,25 +84,31 @@ class Shooter:
         self.results: dict[str, str] = {}
 
     def shot(self, name: str, url: str, wait_text: str | None = None, pause_ms: int = 5000,
-             actions=None, full_page: bool = False) -> None:
+             actions=None, full_page: bool = False, attempts: int = 3) -> None:
         """Open `url`, wait for `wait_text` (when given) and a pause for the page to render,
-        optionally run `actions(page)`, and save reports/screenshots/<name>.png."""
-        try:
-            self.page.goto(url, wait_until="load", timeout=60_000)
-            if wait_text:
-                self.page.wait_for_selector(f"text={wait_text}", timeout=45_000)
-            self.page.wait_for_timeout(pause_ms)
-            if actions:
-                actions(self.page)
-                self.page.wait_for_timeout(1500)
-            self.page.screenshot(path=str(OUT / f"{name}.png"), full_page=full_page)
-            self.results[name] = "ok"
-            print(f"ok      {name}")
-        except Exception as error:   # report every failure, keep going
-            self.results[name] = f"{type(error).__name__}: {str(error).splitlines()[0][:200]}"
-            print(f"MISSING {name}: {self.results[name]}")
-            if os.environ.get("GITHUB_ACTIONS") == "true":
-                print(f"::warning title=Screenshot {name} failed::{self.results[name]}")
+        optionally run `actions(page)`, and save reports/screenshots/<name>.png. A page that
+        fails is tried again (single-page apps often need a second load), up to `attempts`."""
+        for attempt in range(1, attempts + 1):
+            try:
+                self.page.goto(url, wait_until="load", timeout=60_000)
+                if attempt > 1:
+                    self.page.reload(wait_until="load")
+                if wait_text:
+                    self.page.wait_for_selector(f"text={wait_text}", timeout=45_000)
+                self.page.wait_for_timeout(pause_ms)
+                if actions:
+                    actions(self.page)
+                    self.page.wait_for_timeout(1500)
+                self.page.screenshot(path=str(OUT / f"{name}.png"), full_page=full_page)
+                self.results[name] = "ok" if attempt == 1 else f"ok (attempt {attempt})"
+                print(f"ok      {name}")
+                return
+            except Exception as error:   # report every failure, keep going
+                self.results[name] = f"{type(error).__name__}: {str(error).splitlines()[0][:200]}"
+                print(f"attempt {attempt} of {attempts} failed for {name}: {self.results[name]}")
+        print(f"MISSING {name}: {self.results[name]}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning title=Screenshot {name} failed::{self.results[name]}")
 
 
 def click_if_present(page, text: str) -> None:
@@ -135,8 +141,11 @@ def capture(shooter: Shooter) -> None:
     # --- MLflow ---
     experiment = mlflow_experiment_id()
     if experiment:
-        sort = urllib.parse.urlencode({"orderByKey": "metrics.val_average_precision", "orderByAsc": "false"})
-        shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}?{sort}", wait_text="data-v1",
+        # Only the AutoML trials, best validation PR-AUC first (the parent runs would otherwise
+        # show collapsed, hiding the trials).
+        query = urllib.parse.urlencode({"searchFilter": "tags.kind = 'automl_trial'",
+                                        "orderByKey": "metrics.val_average_precision", "orderByAsc": "false"})
+        shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}?{query}", wait_text="trial-001",
                      pause_ms=8000)
     shooter.shot("mlflow_registry", f"{MLFLOW}/#/models/{MODEL}", wait_text=MODEL, pause_ms=6000)
     served = get_json(f"{API}/health")
@@ -176,7 +185,7 @@ def main() -> int:
         capture(shooter)
         browser.close()
     (OUT / "_capture_report.json").write_text(json.dumps(shooter.results, indent=2))
-    missing = [name for name, outcome in shooter.results.items() if outcome != "ok"]
+    missing = [name for name, outcome in shooter.results.items() if not outcome.startswith("ok")]
     print(f"{len(shooter.results) - len(missing)} of {len(shooter.results)} pictures taken")
     return 1 if missing else 0
 

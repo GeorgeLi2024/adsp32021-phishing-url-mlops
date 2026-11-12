@@ -36,7 +36,7 @@ def test_deck_has_the_18_slides_a_link_and_matching_properties(repo, tmp_path):
     assert "<Slides>18</Slides>" in app and "Widescreen" in app and "<Words>0</Words>" not in app
     text = " ".join(run.text for slide in deck.slides for shape in slide.shapes if shape.has_text_frame
                     for paragraph in shape.text_frame.paragraphs for run in paragraph.runs)
-    assert "—" not in text and "1.1.0" in text
+    assert "\u2014" not in text and "1.1.0" in text
     assert all(not slide.has_notes_slide for slide in deck.slides)
 
 
@@ -53,9 +53,38 @@ def test_numbers_on_the_slides_come_from_the_report_files(repo, tmp_path):
     assert "87.65%" in cells
 
 
-def test_a_missing_screenshot_stops_the_build_and_is_named(repo, tmp_path):
-    """No deck with holes: every missing input is listed."""
+def test_a_missing_screenshot_gets_a_placeholder_and_the_build_still_fails_by_name(repo, tmp_path):
+    """One screenshot that did not render must not cost the whole deck, and must not pass silently."""
     (repo / "reports" / "screenshots" / "api_docs.png").rename(tmp_path / "moved.png")
+    out = tmp_path / "deck.pptx"
     with pytest.raises(SystemExit) as stopped:
-        build_slides.build(repo, tmp_path / "deck.pptx")
-    assert "screenshots/api_docs.png" in str(stopped.value)
+        build_slides.build(repo, out)
+    assert "api_docs" in str(stopped.value)
+    deck = Presentation(str(out))
+    assert len(deck.slides) == 18
+    text = " ".join(shape.text_frame.text for slide in deck.slides for shape in slide.shapes if shape.has_text_frame)
+    assert "Screenshot not captured: api_docs" in text
+
+
+def test_a_missing_report_file_stops_without_a_deck(repo, tmp_path):
+    """Numbers come only from the run: with a report file gone, no deck is written."""
+    (repo / "reports" / "production_validation.json").rename(tmp_path / "moved.json")
+    out = tmp_path / "deck.pptx"
+    with pytest.raises(SystemExit) as stopped:
+        build_slides.build(repo, out)
+    assert "reports/production_validation.json" in str(stopped.value)
+    assert not out.exists()
+
+
+def test_the_attacker_slide_reports_the_recall_alert_only_when_one_was_raised(repo, tmp_path):
+    """The deck states what the run measured: no recall alert in alerts.json, none claimed."""
+    out = tmp_path / "deck.pptx"
+    build_slides.build(repo, out)
+    text = " ".join(shape.text_frame.text for slide in Presentation(str(out)).slides for shape in slide.shapes if shape.has_text_frame)
+    assert "Recall alerts: none raised" in text and "no recall test failed" in text
+    alerts = repo / "reports" / "monitoring" / "alerts.json"
+    found = json.loads(alerts.read_text()) + [{"batch": "attacker_adaptation", "check": "Recall metric: Greater or Equal 0.9", "description": "d"}]
+    alerts.write_text(json.dumps(found))
+    build_slides.build(repo, out)
+    text = " ".join(shape.text_frame.text for slide in Presentation(str(out)).slides for shape in slide.shapes if shape.has_text_frame)
+    assert "Recall alerts: Recall metric" in text and "the recall test failed" in text

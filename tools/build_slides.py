@@ -5,9 +5,11 @@
 
 Every number on the slides is read from reports/ (JSON and CSV written by the Airflow
 DAGs); every picture is a figure or screenshot captured by the same run. Nothing is
-typed by hand, so the deck always matches the run it was built from. If a file or a
-picture a slide needs is missing, the script lists everything missing and stops, instead
-of building a deck with holes. The 18 slides follow the seven required points of the
+typed by hand, so the deck always matches the run it was built from. If a report file a
+slide needs is missing, the script lists everything missing and stops. If only a
+screenshot is missing (they depend on web pages rendering), the deck is still built with a
+labelled placeholder where the picture belongs and the script then exits with an error
+naming the pictures, so one slow page never costs a whole pipeline rerun. The 18 slides follow the seven required points of the
 assignment: repository link, problem and EDA, evaluation metric, system architecture,
 experiment tracking, deployment and monitoring, drift analysis (and individual
 contribution).
@@ -61,6 +63,7 @@ class Run:
         self.repo = repo
         self.reports = repo / "reports"
         self.missing: list[str] = []
+        self.missing_pictures: list[str] = []
         self.training = self.json("training_summary.json")
         self.automl = self.json("automl_summary.json")
         self.preparation = self.json("data_preparation.json")
@@ -97,10 +100,11 @@ class Run:
             return list(csv.DictReader(handle))
 
     def image(self, relative: str) -> Path:
-        """Path of a picture under reports/; its absence is recorded."""
+        """Path of a picture under reports/. A missing screenshot is recorded as such (the deck
+        gets a placeholder); any other missing picture is a missing input."""
         path = self.reports / relative
         if not path.exists():
-            self.missing.append(f"reports/{relative}")
+            (self.missing_pictures if relative.startswith("screenshots/") else self.missing).append(f"reports/{relative}")
         return path
 
 
@@ -170,8 +174,15 @@ class Deck:
 
     def picture(self, slide, path, left, top, max_width, max_height, border=True):
         """Place an image as large as fits in the box, keeping its aspect ratio. A missing image
-        is skipped here; `Run.image` has already recorded it as missing."""
+        becomes a labelled placeholder; `Run.image` has already recorded it as missing."""
         if not Path(path).exists():
+            holder = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, left, top, max_width, max_height)
+            holder.fill.solid()
+            holder.fill.fore_color.rgb = LIGHT
+            holder.line.color.rgb = RED
+            holder.text_frame.text = f"Screenshot not captured: {Path(path).stem}"
+            holder.text_frame.paragraphs[0].runs[0].font.size = Pt(16)
+            holder.text_frame.paragraphs[0].runs[0].font.color.rgb = RED
             return None
         with Image.open(path) as image:
             ratio = image.width / image.height
@@ -558,9 +569,8 @@ def slide_dashboard(deck, run):
     """12. The Evidently dashboard."""
     slide = deck.slide("Monitoring dashboard (Evidently)", "One snapshot per production batch, compared with the validation baseline")
     shot = run.image("screenshots/evidently_dashboard.png")
-    if shot.exists():
-        top = deck.crop(shot, (0, 0, 1, 0.55), "dashboard_top.png")
-        deck.picture(slide, top, Inches(0.6), Inches(1.5), Inches(7.6), Inches(5.35))
+    top = deck.crop(shot, (0, 0, 1, 0.55), "dashboard_top.png") if shot.exists() else shot
+    deck.picture(slide, top, Inches(0.6), Inches(1.5), Inches(7.6), Inches(5.35))
     deck.bullets(slide, Inches(8.4), Inches(1.5), Inches(4.5), Inches(5.3), [
         ("Checks on every batch",),
         "• Rejected inputs above 1%.",
@@ -568,6 +578,20 @@ def slide_dashboard(deck, run):
         "• Output drift: the phishing score, same test.",
         "• Labelled batches: precision or recall more than 5 points below validation.",
         "• Each failed check is an alert. Snapshots carry the real time of the run."], size=13)
+
+
+def recall_alerts(run) -> list[str]:
+    """Names of the failed recall tests on the attacker batch, from alerts.json."""
+    return [a["check"] for a in run.alerts if a["batch"] == "attacker_adaptation" and "recall" in a["check"].lower()]
+
+
+def attacker_sentence(run) -> str:
+    """What the attacker batch did to recall, read from the validation report and the alerts."""
+    attacker, test = run.production["attacker_adaptation"], run.production["test"]
+    drifted = round(float({r["batch"]: r for r in run.monitor_rows}["attacker_adaptation"]["drifted_columns_share"]) * 11)
+    verdict = "the recall test failed" if recall_alerts(run) else "no recall test failed"
+    return (f"{drifted} of 11 monitored columns drift; recall is {pct(attacker['recall'])} against {pct(test['recall'])} "
+            f"on the clean batch, and {verdict}.")
 
 
 def slide_corruptions(deck, run):
@@ -587,8 +611,7 @@ def slide_corruptions(deck, run):
     deck.text_box(slide, Inches(0.6), Inches(4.45), Inches(12.1), Inches(2.4), [
         "• Random values and swapped columns: most URL features and the score drift; random strings over 2,048 characters are also rejected by the API.",
         "• Schema change: every request is refused with HTTP 422, so the rejected share goes to 100%.",
-        "• Phishing copying the legitimate format: inputs look normal one by one, but the format flags and the score drift at once; "
-        "when labels arrive, recall falls and the recall test fails.",
+        "• Phishing copying the legitimate format: " + attacker_sentence(run),
         "• Inputs sent per batch: " + ", ".join(f"{name} {value['sent']:,}" for name, value in sent.items()) + "."],
         size=14)
 
@@ -633,11 +656,12 @@ def slide_concept_drift(deck, run):
     deck.picture(slide, run.image("screenshots/evidently_tests_attacker.png"), Inches(0.6), Inches(1.5), Inches(7.6), Inches(5.35))
     deck.bullets(slide, Inches(8.5), Inches(1.6), Inches(4.4), Inches(5.2), [
         ("Before labels arrive",),
-        f"• Drifted columns: {round(float(rows['attacker_adaptation']['drifted_columns_share']) * 11)} of 11, including the format flags and the score.",
+        f"• Drifted columns: {round(float(rows['attacker_adaptation']['drifted_columns_share']) * 11)} of 11; "
+        f"score drift {float(rows['attacker_adaptation']['drift_score']):.2f}.",
         ("When labels arrive",),
-        f"• Recall falls from {pct(test['recall'])} to {pct(attacker['recall'])}.",
-        f"• Precision stays at {pct(attacker['precision'])}: the missed phishing looks legitimate.",
-        "• The recall test fails; this is the case that drift tests alone cannot explain."], size=14)
+        f"• Recall: {pct(test['recall'])} on the clean batch, {pct(attacker['recall'])} on this one.",
+        f"• Precision: {pct(test['precision'])} on the clean batch, {pct(attacker['precision'])} on this one.",
+        ("Recall alerts: " + (", ".join(recall_alerts(run)) if recall_alerts(run) else "none raised"),)], size=14)
 
 
 def slide_reproducibility(deck, run):
@@ -652,9 +676,9 @@ def slide_reproducibility(deck, run):
         "• ./scripts/run_all.sh builds the images, runs the Airflow DAGs, tests the API and checks the alerts.",
         f"• These slides were built from the files of {ci}.",
         ("What reproduces exactly",),
-        "• Dataset checksum, splits, baselines, thresholds and the alert pattern.",
+        "• Dataset checksum, splits, baselines and the four corruptions.",
         ("What varies",),
-        f"• AutoML picks its configuration partly by measured trial time, so a rerun can differ by about 0.002 PR-AUC; "
+        f"• AutoML picks its configuration partly by measured trial time, so a rerun can choose a slightly different one; "
         f"the registered model (v{served['semver']}) and its run id are the record."], size=14)
     deck.bullets(slide, Inches(7.4), Inches(1.5), Inches(5.5), Inches(5.4), [
         ("Limits and next steps",),
@@ -709,7 +733,7 @@ def build(repo: Path, out: Path) -> int:
     for make_slide in SLIDES:
         try:
             make_slide(deck, run)
-        except (KeyError, TypeError, IndexError) as error:   # a report lacks a key: name the slide
+        except (KeyError, TypeError, IndexError, AttributeError) as error:   # a report lacks a key: name the slide
             run.missing.append(f"{make_slide.__name__}: {type(error).__name__} {error}")
     if run.missing:
         raise SystemExit("The deck cannot be built, these inputs are missing or incomplete:\n  " + "\n  ".join(sorted(set(run.missing))))
@@ -726,6 +750,10 @@ def build(repo: Path, out: Path) -> int:
     deck.prs.save(out)
     fix_app_properties(out, len(deck.prs.slides), deck.words)
     print(f"wrote {out} ({len(deck.prs.slides)} slides)")
+    if run.missing_pictures:
+        names = ", ".join(sorted(set(run.missing_pictures)))
+        print(f"::error title=Deck has placeholders::missing screenshots: {names}")
+        raise SystemExit(f"The deck was written with a placeholder for each missing screenshot: {names}")
     return len(deck.prs.slides)
 
 
