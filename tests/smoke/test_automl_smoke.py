@@ -91,4 +91,7 @@ def test_flaml_search_trials_pipeline_and_mlflow_round_trip(features, tmp_path):
     np.testing.assert_allclose(phishing_scores(reloaded, urls[400:]), scores)
 
     joblib.dump(reloaded, tmp_path / "model.joblib")
+    # The API image has no FLAML: the saved pipeline must hold plain scikit-learn / LightGBM /
+    # XGBoost estimators, never a FLAML wrapper.
+    assert b"flaml" not in (tmp_path / "model.joblib").read_bytes()
     np.testing.assert_allclose(phishing_scores(joblib.load(tmp_path / "model.joblib"), urls[400:]), scores)
