@@ -137,7 +137,7 @@ jobs:
       - name: Collect logs, versions and image digests
         if: always()
         run: |
-          mkdir -p logs/airflow
+          mkdir -p logs
           {
             echo "git sha: ${GITHUB_SHA}"; echo "run: ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}"
             echo; docker --version; docker compose version; echo
@@ -148,7 +148,12 @@ jobs:
           docker compose --profile serve ps -a > logs/compose-ps.txt 2>&1 || true
           docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' > logs/docker-stats.txt 2>&1 || true
           docker compose --profile serve logs --no-color --timestamps > logs/compose.log 2>&1 || true
-          cp -r .runtime/airflow-logs/. logs/airflow/ 2>/dev/null || true
+          # Airflow names task logs after the run id, which holds colons; artifact paths may not.
+          # So the logs go in as one archive plus one readable text file.
+          tar -czf logs/airflow-logs.tar.gz -C .runtime airflow-logs 2>/dev/null || true
+          find .runtime/airflow-logs -type f -name '*.log' 2>/dev/null | sort | while read -r file; do
+            printf '\n===== %s\n' "$file"; cat "$file"
+          done > logs/airflow-task-logs.txt
           cp .runtime/state/*.log logs/ 2>/dev/null || true
           { echo "== Airflow image (ml-venv) =="; docker compose exec -T airflow-scheduler /opt/ml-venv/bin/pip freeze; } \
             > logs/pip-freeze-ml-venv.txt 2>&1 || true

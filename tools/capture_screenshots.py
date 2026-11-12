@@ -8,7 +8,7 @@ with Playwright driving the Google Chrome that the runner already has (no browse
 download). Needs `pip install playwright` and Chrome; it is not part of the local
 reproduction (README), only of the evidence the CI run uploads.
 
-Every picture is taken at 1100 x 720 with device scale 2, so text stays readable when the
+Every picture is taken at 1500 x 950 with device scale 2, so text stays readable when the
 slide deck places it large. A page that fails is reported (not hidden): the result of every
 picture is written to reports/screenshots/_capture_report.json and failures are printed as
 GitHub warnings; the exit status is 1 if any picture is missing.
@@ -84,9 +84,10 @@ class Shooter:
         self.results: dict[str, str] = {}
 
     def shot(self, name: str, url: str, wait_text: str | None = None, pause_ms: int = 5000,
-             actions=None, full_page: bool = False, attempts: int = 3) -> None:
+             actions=None, full_page: bool = False, attempts: int = 3, clip=None) -> None:
         """Open `url`, wait for `wait_text` (when given) and a pause for the page to render,
-        optionally run `actions(page)`, and save reports/screenshots/<name>.png. A page that
+        optionally run `actions(page)`, and save reports/screenshots/<name>.png (only the area
+        `clip(page)` returns, when given). A page that
         fails is tried again (single-page apps often need a second load), up to `attempts`."""
         for attempt in range(1, attempts + 1):
             try:
@@ -99,7 +100,8 @@ class Shooter:
                 if actions:
                     actions(self.page)
                     self.page.wait_for_timeout(1500)
-                self.page.screenshot(path=str(OUT / f"{name}.png"), full_page=full_page)
+                self.page.screenshot(path=str(OUT / f"{name}.png"), full_page=full_page,
+                                     clip=clip(self.page) if clip else None)
                 self.results[name] = "ok" if attempt == 1 else f"ok (attempt {attempt})"
                 print(f"ok      {name}")
                 return
@@ -109,6 +111,25 @@ class Shooter:
         print(f"MISSING {name}: {self.results[name]}")
         if os.environ.get("GITHUB_ACTIONS") == "true":
             print(f"::warning title=Screenshot {name} failed::{self.results[name]}")
+
+
+def show_graph(page) -> None:
+    """Switch the Airflow run page from the grid to the graph with the UI's own shortcut (g),
+    pressing it a second time when the graph canvas did not appear."""
+    for _ in range(2):
+        page.keyboard.press("g")
+        page.wait_for_timeout(2500)
+        if page.locator(".react-flow").count():
+            return
+
+
+def without_mlflow_assistant(page):
+    """The screenshot area left of MLflow's assistant pane (the pane is chat, not evidence)."""
+    header = page.get_by_text("MLflow Assistant", exact=True).first
+    size = page.viewport_size
+    if header.count() and header.is_visible():
+        return {"x": 0, "y": 0, "width": max(header.bounding_box()["x"] - 50, 400), "height": size["height"]}
+    return None
 
 
 def click_if_present(page, text: str) -> None:
@@ -130,11 +151,11 @@ def capture(shooter: Shooter) -> None:
     # --- Airflow ---
     if training_run:
         shooter.shot("airflow_training_graph", f"{AIRFLOW}/dags/phishing_training/runs/{training_run}",
-                     wait_text="automl_v2", actions=lambda page: click_if_present(page, "Graph"))
+                     wait_text="automl_v2", actions=show_graph)
     shooter.shot("airflow_training_overview", f"{AIRFLOW}/dags/phishing_training", wait_text="phishing_training")
     if validation_run:
         shooter.shot("airflow_validation_graph", f"{AIRFLOW}/dags/phishing_production_validation/runs/{validation_run}",
-                     wait_text="summarize", actions=lambda page: click_if_present(page, "Graph"))
+                     wait_text="summarize", actions=show_graph)
     shooter.shot("airflow_monitoring_overview", f"{AIRFLOW}/dags/phishing_monitoring", wait_text="phishing_monitoring")
     shooter.shot("airflow_monitoring_runs", f"{AIRFLOW}/dags/phishing_monitoring/runs", wait_text="scheduled")
 
@@ -145,13 +166,14 @@ def capture(shooter: Shooter) -> None:
         # show collapsed, hiding the trials).
         query = urllib.parse.urlencode({"searchFilter": "tags.kind = 'automl_trial'",
                                         "orderByKey": "metrics.val_average_precision", "orderByAsc": "false"})
-        shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}?{query}", wait_text="trial-001",
-                     pause_ms=8000)
-    shooter.shot("mlflow_registry", f"{MLFLOW}/#/models/{MODEL}", wait_text=MODEL, pause_ms=6000)
+        shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}?{query}", wait_text="trial-",
+                     pause_ms=8000, clip=without_mlflow_assistant)
+    shooter.shot("mlflow_registry", f"{MLFLOW}/#/models/{MODEL}", wait_text=MODEL, pause_ms=6000,
+                 clip=without_mlflow_assistant)
     served = get_json(f"{API}/health")
     if served:
         shooter.shot("mlflow_registry_version", f"{MLFLOW}/#/models/{MODEL}/versions/{served['registry_version']}",
-                     wait_text="semver", pause_ms=6000)
+                     wait_text="semver", pause_ms=6000, clip=without_mlflow_assistant)
 
     # --- API ---
     shooter.shot("api_docs", f"{API}/docs", wait_text="/predict",
@@ -177,10 +199,8 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
-        context = browser.new_context(viewport={"width": 1100, "height": 720}, device_scale_factor=2,
+        context = browser.new_context(viewport={"width": 1500, "height": 950}, device_scale_factor=2,
                                       locale="en-US", color_scheme="light")
-        # The Airflow UI remembers Grid or Graph view in local storage; ask for the graph.
-        context.add_init_script("try { localStorage.setItem('dag_view', 'graph'); } catch (e) {}")
         shooter = Shooter(context.new_page())
         capture(shooter)
         browser.close()
