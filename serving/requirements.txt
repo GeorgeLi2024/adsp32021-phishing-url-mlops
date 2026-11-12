@@ -1,8 +1,11 @@
-# Serving image only (pinned to the versions used for training).
+# Serving image only. Pinned to the versions the model was trained and saved with
+# (requirements.txt): a saved scikit-learn pipeline must be loaded by the same releases.
 fastapi==0.150.0
 uvicorn==0.54.0
 pydantic==2.14.3
 scikit-learn==1.9.1
+lightgbm==4.7.0
+xgboost==2.1.4
 scipy==1.18.1
 numpy==2.5.4
 pandas==2.3.3

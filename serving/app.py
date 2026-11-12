@@ -4,14 +4,15 @@ Endpoints
   GET  /health    model name, registry version, semantic version and threshold
   POST /predict   {"urls": ["https://...", ...]}  ->  one prediction per URL
 
-Every input is written to a prediction log (JSON lines). The monitoring step reads
-that log, so it sees exactly what the deployed model received and returned,
-including the inputs it rejected.
+Every input is written to a prediction log (JSON lines), with the time the request
+took. The monitoring DAG reads that log, so it sees exactly what the deployed model
+received and returned, including the inputs it rejected.
 """
 
 import json
 import os
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,6 +48,7 @@ class PredictRequest(BaseModel):
 
 
 def write_log(records: list[dict]) -> None:
+    """Append records to the prediction log (one JSON object per line), safely across threads."""
     PREDICTION_LOG.parent.mkdir(parents=True, exist_ok=True)
     lines = "".join(json.dumps(record) + "\n" for record in records)
     with _log_lock, PREDICTION_LOG.open("a") as handle:
@@ -64,18 +66,22 @@ def check_url(url: str):
 
 @app.get("/health")
 def health() -> dict:
+    """Which registered model this container serves, and its decision threshold."""
     return {"status": "ok", **{key: INFO[key] for key in
-            ("registered_model", "registry_version", "alias", "semver", "candidate", "threshold")}}
+            ("registered_model", "registry_version", "alias", "semver", "candidate", "data_version",
+             "threshold")}}
 
 
 @app.post("/predict")
 def predict(body: PredictRequest, x_batch_id: str = Header(default="unlabelled")) -> dict:
     """Score each URL. URLs that fail the checks are returned with an error and not scored."""
+    started = time.perf_counter()
     request_id, now = uuid.uuid4().hex, datetime.now(timezone.utc).isoformat()
     errors = [check_url(url) for url in body.urls]
     valid = [url for url, error in zip(body.urls, errors) if error is None]
     scores = iter(MODEL.predict_proba(valid)[:, 1] if valid else [])
 
+    latency_ms = round(1000 * (time.perf_counter() - started), 3)   # time to score the whole request
     predictions, records = [], []
     for url, error in zip(body.urls, errors):
         score = None if error else float(next(scores))
@@ -85,7 +91,7 @@ def predict(body: PredictRequest, x_batch_id: str = Header(default="unlabelled")
         records.append({"time": now, "batch": x_batch_id, "request_id": request_id,
                         "status": "rejected" if error else "accepted", "reason": error,
                         "items": 1, "url": url, "score": score, "flagged": flagged,
-                        "model_semver": INFO["semver"]})
+                        "latency_ms": latency_ms, "model_semver": INFO["semver"]})
     write_log(records)
     return {"model": INFO["registered_model"], "model_semver": INFO["semver"],
             "threshold": THRESHOLD, "predictions": predictions}
