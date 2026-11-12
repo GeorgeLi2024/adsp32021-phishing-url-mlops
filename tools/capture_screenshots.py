@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Screenshots of the live web pages of the stack (Airflow, MLflow, API docs, Evidently).
+
+    python tools/capture_screenshots.py
+
+Runs in the GitHub Actions job against the stack that scripts/run_all.sh left running,
+with Playwright driving the Google Chrome that the runner already has (no browser
+download). Needs `pip install playwright` and Chrome; it is not part of the local
+reproduction (README), only of the evidence the CI run uploads.
+
+Every picture is taken at 1100 x 720 with device scale 2, so text stays readable when the
+slide deck places it large. A page that fails is reported (not hidden): the result of every
+picture is written to reports/screenshots/_capture_report.json and failures are printed as
+GitHub warnings; the exit status is 1 if any picture is missing.
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "reports" / "screenshots"
+AIRFLOW, MLFLOW, API, EVIDENTLY = ("http://localhost:8080", "http://localhost:5000",
+                                   "http://localhost:8000", "http://localhost:8001")
+EXPERIMENT = "phishing-url-detection"
+MODEL = "phishing-url-classifier"
+
+
+# =============================================================================
+# 1. Looking up what to open
+# =============================================================================
+
+def get_json(url: str):
+    """Fetch and parse a JSON document, or None when the page is not JSON or not there."""
+    try:
+        with urllib.request.urlopen(url, timeout=20) as response:
+            return json.loads(response.read())
+    except (urllib.error.URLError, json.JSONDecodeError, OSError):
+        return None
+
+
+def latest_run(dag_id: str) -> str | None:
+    """The newest recorded run id of a DAG (written by scripts/dagctl.py)."""
+    runs_file = ROOT / "reports" / "airflow_runs.json"
+    runs = json.loads(runs_file.read_text()) if runs_file.exists() else []
+    matching = [run["run_id"] for run in runs if run["dag_id"] == dag_id]
+    return matching[-1] if matching else None
+
+
+def mlflow_experiment_id() -> str | None:
+    """Id of the project's experiment in the MLflow server."""
+    query = urllib.parse.urlencode({"experiment_name": EXPERIMENT})
+    found = get_json(f"{MLFLOW}/api/2.0/mlflow/experiments/get-by-name?{query}")
+    return found["experiment"]["experiment_id"] if found else None
+
+
+def evidently_project_id() -> str | None:
+    """Id of the dashboard project in the Evidently UI (the API path differs by version)."""
+    for path in ("/api/v2/projects", "/api/projects"):
+        projects = get_json(EVIDENTLY + path)
+        if isinstance(projects, dict):
+            projects = projects.get("projects") or projects.get("items")
+        if projects:
+            return projects[0]["id"]
+    return None
+
+
+# =============================================================================
+# 2. Taking a picture
+# =============================================================================
+
+class Shooter:
+    """Takes pictures with one Chrome page and keeps the outcome of each."""
+
+    def __init__(self, page):
+        """Remember the page and start with an empty result list."""
+        self.page = page
+        self.results: dict[str, str] = {}
+
+    def shot(self, name: str, url: str, wait_text: str | None = None, pause_ms: int = 5000,
+             actions=None, full_page: bool = False) -> None:
+        """Open `url`, wait for `wait_text` (when given) and a pause for the page to render,
+        optionally run `actions(page)`, and save reports/screenshots/<name>.png."""
+        try:
+            self.page.goto(url, wait_until="load", timeout=60_000)
+            if wait_text:
+                self.page.wait_for_selector(f"text={wait_text}", timeout=45_000)
+            self.page.wait_for_timeout(pause_ms)
+            if actions:
+                actions(self.page)
+                self.page.wait_for_timeout(1500)
+            self.page.screenshot(path=str(OUT / f"{name}.png"), full_page=full_page)
+            self.results[name] = "ok"
+            print(f"ok      {name}")
+        except Exception as error:   # report every failure, keep going
+            self.results[name] = f"{type(error).__name__}: {str(error).splitlines()[0][:200]}"
+            print(f"MISSING {name}: {self.results[name]}")
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::warning title=Screenshot {name} failed::{self.results[name]}")
+
+
+def click_if_present(page, text: str) -> None:
+    """Click the first element showing `text`; do nothing when there is none."""
+    target = page.get_by_text(text, exact=True).first
+    if target.count():
+        target.click()
+
+
+# =============================================================================
+# 3. The pictures
+# =============================================================================
+
+def capture(shooter: Shooter) -> None:
+    """All pictures, in the order the slides use them."""
+    training_run = latest_run("phishing_training")
+    validation_run = latest_run("phishing_production_validation")
+
+    # --- Airflow ---
+    if training_run:
+        shooter.shot("airflow_training_graph", f"{AIRFLOW}/dags/phishing_training/runs/{training_run}",
+                     wait_text="automl_v2", actions=lambda page: click_if_present(page, "Graph"))
+    shooter.shot("airflow_training_overview", f"{AIRFLOW}/dags/phishing_training", wait_text="phishing_training")
+    if validation_run:
+        shooter.shot("airflow_validation_graph", f"{AIRFLOW}/dags/phishing_production_validation/runs/{validation_run}",
+                     wait_text="summarize", actions=lambda page: click_if_present(page, "Graph"))
+    shooter.shot("airflow_monitoring_overview", f"{AIRFLOW}/dags/phishing_monitoring", wait_text="phishing_monitoring")
+    shooter.shot("airflow_monitoring_runs", f"{AIRFLOW}/dags/phishing_monitoring/runs", wait_text="scheduled")
+
+    # --- MLflow ---
+    experiment = mlflow_experiment_id()
+    if experiment:
+        sort = urllib.parse.urlencode({"orderByKey": "metrics.val_average_precision", "orderByAsc": "false"})
+        shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}?{sort}", wait_text="data-v1",
+                     pause_ms=8000)
+    shooter.shot("mlflow_registry", f"{MLFLOW}/#/models/{MODEL}", wait_text=MODEL, pause_ms=6000)
+    served = get_json(f"{API}/health")
+    if served:
+        shooter.shot("mlflow_registry_version", f"{MLFLOW}/#/models/{MODEL}/versions/{served['registry_version']}",
+                     wait_text="semver", pause_ms=6000)
+
+    # --- API ---
+    shooter.shot("api_docs", f"{API}/docs", wait_text="/predict",
+                 actions=lambda page: click_if_present(page, "/predict"))
+
+    # --- Evidently dashboard (UI) ---
+    project = evidently_project_id()
+    if project:
+        shooter.shot("evidently_dashboard", f"{EVIDENTLY}/projects/{project}", pause_ms=9000, full_page=True)
+        shooter.shot("evidently_reports", f"{EVIDENTLY}/projects/{project}/reports", pause_ms=6000)
+
+    # --- Evidently per-batch HTML reports (written by the monitoring DAG) ---
+    reports = ROOT / "reports" / "monitoring"
+    for batch, name in (("random_values", "evidently_drift_random_values"), ("clean_test", "evidently_tests_clean"),
+                        ("attacker_adaptation", "evidently_tests_attacker")):
+        if (reports / f"{batch}.html").exists():
+            shooter.shot(name, (reports / f"{batch}.html").as_uri(), pause_ms=4000,
+                         actions=(lambda page: click_if_present(page, "Tests")) if "tests" in name else None)
+
+
+def main() -> int:
+    """Take every picture; return 1 when any is missing."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        context = browser.new_context(viewport={"width": 1100, "height": 720}, device_scale_factor=2,
+                                      locale="en-US", color_scheme="light")
+        # The Airflow UI remembers Grid or Graph view in local storage; ask for the graph.
+        context.add_init_script("try { localStorage.setItem('dag_view', 'graph'); } catch (e) {}")
+        shooter = Shooter(context.new_page())
+        capture(shooter)
+        browser.close()
+    (OUT / "_capture_report.json").write_text(json.dumps(shooter.results, indent=2))
+    missing = [name for name, outcome in shooter.results.items() if outcome != "ok"]
+    print(f"{len(shooter.results) - len(missing)} of {len(shooter.results)} pictures taken")
+    return 1 if missing else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
