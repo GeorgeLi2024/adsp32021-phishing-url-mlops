@@ -108,6 +108,12 @@ class Shooter:
             except Exception as error:   # report every failure, keep going
                 self.results[name] = f"{type(error).__name__}: {str(error).splitlines()[0][:200]}"
                 print(f"attempt {attempt} of {attempts} failed for {name}: {self.results[name]}")
+                # What the page showed when it failed, to read the cause without another full run.
+                try:
+                    self.page.screenshot(path=str(OUT / f"_failed_{name}.png"))
+                    (OUT / f"_failed_{name}.txt").write_text(self.page.url + "\n" + self.page.inner_text("body")[:4000])
+                except Exception:
+                    pass
         print(f"MISSING {name}: {self.results[name]}")
         if os.environ.get("GITHUB_ACTIONS") == "true":
             print(f"::warning title=Screenshot {name} failed::{self.results[name]}")
@@ -125,7 +131,7 @@ def show_graph(page) -> None:
 
 def without_mlflow_assistant(page):
     """The screenshot area left of MLflow's assistant pane (the pane is chat, not evidence)."""
-    header = page.get_by_text("MLflow Assistant", exact=True).first
+    header = page.get_by_text("MLflow Assistant").first
     size = page.viewport_size
     if header.count() and header.is_visible():
         return {"x": 0, "y": 0, "width": max(header.bounding_box()["x"] - 50, 400), "height": size["height"]}
@@ -142,6 +148,16 @@ def click_if_present(page, text: str) -> None:
 # =============================================================================
 # 3. The pictures
 # =============================================================================
+
+def capture_automl_runs(shooter: Shooter, experiment: str) -> None:
+    """The MLflow runs table of one experiment: only the AutoML trials, best validation PR-AUC
+    first (the parent runs would otherwise show collapsed, hiding the trials). The runs tab has
+    its own route in MLflow 3; the experiment's root route shows the overview tab."""
+    query = urllib.parse.urlencode({"searchFilter": "tags.kind = 'automl_trial'",
+                                    "orderByKey": "metrics.val_average_precision", "orderByAsc": "false"})
+    shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}/runs?{query}", wait_text="trial-",
+                 pause_ms=8000, clip=without_mlflow_assistant)
+
 
 def capture(shooter: Shooter) -> None:
     """All pictures, in the order the slides use them."""
@@ -162,12 +178,7 @@ def capture(shooter: Shooter) -> None:
     # --- MLflow ---
     experiment = mlflow_experiment_id()
     if experiment:
-        # Only the AutoML trials, best validation PR-AUC first (the parent runs would otherwise
-        # show collapsed, hiding the trials).
-        query = urllib.parse.urlencode({"searchFilter": "tags.kind = 'automl_trial'",
-                                        "orderByKey": "metrics.val_average_precision", "orderByAsc": "false"})
-        shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}?{query}", wait_text="trial-",
-                     pause_ms=8000, clip=without_mlflow_assistant)
+        capture_automl_runs(shooter, experiment)
     shooter.shot("mlflow_registry", f"{MLFLOW}/#/models/{MODEL}", wait_text=MODEL, pause_ms=6000,
                  clip=without_mlflow_assistant)
     served = get_json(f"{API}/health")
