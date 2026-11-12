@@ -154,9 +154,12 @@ def capture_automl_runs(shooter: Shooter, experiment: str) -> None:
     first (the parent runs would otherwise show collapsed, hiding the trials). The runs tab has
     its own route in MLflow 3; the experiment's root route shows the overview tab."""
     query = urllib.parse.urlencode({"searchFilter": "tags.kind = 'automl_trial'",
-                                    "orderByKey": "metrics.val_average_precision", "orderByAsc": "false"})
+                                    "orderByKey": "metrics.`val_average_precision`", "orderByAsc": "false"})
+    # Wide window: the assistant pane takes a third of the width and would hide the metric columns.
+    shooter.page.set_viewport_size({"width": 2400, "height": 950})
     shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}/runs?{query}", wait_text="trial-",
                  pause_ms=8000, clip=without_mlflow_assistant)
+    shooter.page.set_viewport_size({"width": 1500, "height": 950})
 
 
 def capture(shooter: Shooter) -> None:
