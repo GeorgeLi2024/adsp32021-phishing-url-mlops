@@ -150,10 +150,19 @@ def click_if_present(page, text: str) -> None:
 # =============================================================================
 
 def show_more_columns(page) -> None:
-    """Expand the runs table's collapsed metric and parameter columns (MLflow shows six by default)."""
+    """Show the metric and estimator columns of the runs table. The "Show more columns" link opens
+    MLflow's column picker; the wanted columns are ticked there and the picker is closed."""
     more = page.get_by_text("Show more columns").first
     if more.count():
         more.click()
+        page.wait_for_timeout(1000)
+    for name in ("val_average_precision", "trial_seconds", "estimator"):
+        item = page.get_by_text(name, exact=True).first
+        if item.count():
+            item.click()
+            page.wait_for_timeout(500)
+    page.keyboard.press("Escape")
+    page.mouse.click(1200, 700)
 
 
 def capture_automl_runs(shooter: Shooter, experiment: str) -> None:
