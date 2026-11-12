@@ -3,327 +3,364 @@
 George Li, ADSP 32021 MLOps and Inference Engineering, final project (team of one).
 
 The model reads a raw URL and returns the probability that it is a phishing link. It
-never opens the page, so a link can be scored before anyone clicks it. The project
-covers the whole lifecycle: a Prefect pipeline downloads and versions the data, trains
-and compares six models in MLflow, registers the best one with a semantic version,
-exports it to a FastAPI service in a Docker container, and an Evidently dashboard
-watches what the container receives and raises alerts when the inputs or the model's
-performance change.
+never opens the page, so a link can be scored before anyone clicks it. The project covers
+the whole lifecycle, and all of it runs from one `docker-compose.yml` and one script:
 
-Results on the held-out test set (33,462 URLs from websites not seen in training),
-scored through the deployed container: PR-AUC 0.9991, precision 99.14% and recall
-99.64% at the threshold chosen on validation data. The monitoring raised no alert on
-the clean test batch and caught all four corrupted batches (35 alerts in total).
-Details are in [Results](#results).
+1. **Airflow** downloads and versions the data (Delta Lake), prepares it two ways, and runs
+   a **FLAML AutoML** search on each version.
+2. **MLflow** tracks every trial (hyperparameters, metrics, artifacts) and holds the model
+   registry; the winner is registered with a semantic version and the alias `champion`.
+3. The champion is exported into a **Docker** image that serves it with **FastAPI**.
+4. A second Airflow DAG sends the held-out test set, then four corrupted copies of it, to
+   the deployed API. A third DAG, scheduled every five minutes, watches the API's inputs
+   and outputs with **Evidently**, shows them on a dashboard, and turns failed checks into
+   alerts.
+5. **GitHub Actions** runs the same script on a clean machine and keeps the results.
+
+<!-- generated:headline start -->
+The headline numbers are written here by `tools/update_readme.py` from the files of a pipeline run in `reports/`.
+<!-- generated:headline end -->
+
+Details are in [Results](#results). Where each piece of evidence lives is in
+[Evidence map](#evidence-map).
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph STACK["docker compose stack (GitHub Actions runner or your machine)"]
+        direction TB
+        subgraph TRAIN["Training path: Airflow DAG phishing_training"]
+            direction LR
+            UCI[("UCI PhiUSIIL archive<br/>SHA-256 checked")] --> V0["Delta table urls<br/>v0 clean base"]
+            V0 --> V1["urls v1<br/>raw URL text"]
+            V1 --> AUTO1["EDA v1 + FLAML AutoML<br/>lgbm, xgboost, lrl1, lrl2"]
+            V0 -. "roll back to v0" .-> V2["urls v2<br/>scheme and www removed"]
+            V2 --> AUTO2["EDA v2 + FLAML AutoML"]
+            AUTO1 --> MLF[("MLflow server<br/>Postgres + artifacts<br/>every trial tracked")]
+            AUTO2 --> MLF
+            MLF --> REG["Model registry<br/>semver tags, alias champion"]
+        end
+        subgraph DEPLOY["Deployment and monitoring path"]
+            direction LR
+            EXP["Export champion<br/>serving/model"] --> IMG["Docker image<br/>phishing-url-api:semver"]
+            IMG --> API["FastAPI container<br/>POST /predict, GET /health"]
+            VAL["Airflow DAG<br/>phishing_production_validation<br/>clean + 4 corrupted batches"] --> API
+            API --> LOG[("prediction log")]
+            LOG --> MON["Airflow DAG phishing_monitoring<br/>every 5 min + after each batch"]
+            MON --> EVD["Evidently dashboard<br/>snapshots and tests"]
+            MON --> ALERT["Alerts: red Airflow run,<br/>alerts.json, CI annotations"]
+        end
+        REG --> EXP
+    end
+    GH["GitHub Actions<br/>mlops-pipeline.yml<br/>run_all.sh"] --> STACK
+```
+
+The same diagram is `docs/architecture.mmd`; the workflow renders it to
+`reports/figures/architecture.png`.
+
+## Stack
+
+| Tool | Version | Course week | Role here |
+|---|---|---|---|
+| Apache Airflow | 3.4.0 (LocalExecutor, Postgres) | 3 (Session 3 Airflow exercise) | three DAGs: training, production validation, scheduled monitoring |
+| FLAML AutoML | 2.8.0 | 4 (Assignment 3) | searches LightGBM, XGBoost, L1 and L2 logistic regression per data version |
+| MLflow | 3.18.0 (tracking server, Postgres store) | 3 | experiment tracking, artifacts, model registry |
+| Delta Lake (`deltalake`) | 1.6.6 | 2 (Assignment 1) | data versions of the `urls` table and of the production batches |
+| Docker, FastAPI | python:3.12-slim, FastAPI 0.150.0 | 8 | the model service |
+| Evidently | 0.7.23 | 8 (Assignment 4) | drift and performance checks, dashboard |
+| GitHub Actions | ubuntu-latest runner | 1 (CI/CD) | runs the whole pipeline on a clean machine |
+| scikit-learn, LightGBM, XGBoost | 1.9.1, 4.7.0, 2.1.4 | 4 | TF-IDF features and the estimators |
+
+Airflow keeps its own pinned packages (Airflow's constraint file, for example pandas 3).
+The pipeline's packages (`requirements.txt`) are installed in a second Python environment
+inside the Airflow image, `/opt/ml-venv`, and each Airflow task runs one pipeline step
+there (`python -m phishing.steps <step>`). So the two sets of pins never have to agree.
+
+## Data, metric and split
+
+- **Dataset:** UCI PhiUSIIL Phishing URL dataset (id 967, CC BY 4.0), 235,795 labelled URLs.
+  The pipeline downloads the official archive and checks its SHA-256 before using it. Only
+  the `URL` and `label` columns are used; none of the dataset's precomputed features, and no
+  URL is ever visited.
+- **Target:** `phishing = 1 - label` (the source codes legitimate as 1).
+- **Cleaning:** exact duplicate URLs are dropped (the first copy is kept; no URL has
+  conflicting labels) and URLs longer than 2,048 characters, the API's limit, are dropped.
+- **Split:** every URL belongs to a website group, its registrable domain from the Public
+  Suffix List (for example `example.co.uk`), or its host when there is none (IP addresses).
+  Each group goes to train, validation or test (70/15/15) by a hash of its name with seed
+  2026, so a website never appears in two splits and the test set measures performance on
+  websites the model has never seen.
+- **Test isolation, and how the code enforces it.** The test rows are stored in the table
+  like the others, but `data.model_data()` keeps only training and validation rows
+  (`config.MODEL_SPLITS`), and EDA, AutoML, model selection and the threshold all work on
+  its output. The name of the test split appears only in `phishing/config.py` (where it is
+  defined) and `phishing/validation.py`, which reads the test rows for the first time when
+  the production validation DAG sends them to the deployed API and then releases their
+  labels. `tools/check_isolation.py` parses every source file and fails CI if any other file
+  names the test split.
+- **EDA finding.** Every legitimate URL in the dataset is a bare `https://www.<domain>` home
+  page, while about 1% of phishing URLs are. A model can score well just by checking that
+  format. So the project (a) reports results on the URLs that have all three format flags
+  (the hard cases), (b) logs a three-flag baseline, and (c) trains a second model on text
+  with the scheme and `www.` removed (data version 2).
+
+### Evaluation metric
+
+- **Model selection: PR-AUC** (average precision) of the phishing class on the validation
+  split. It measures how well phishing URLs are ranked above legitimate ones over all
+  thresholds and, unlike accuracy or ROC-AUC, is not inflated by the many easy legitimate
+  URLs.
+- **Operating point:** a flag would feed a warn or block list, so a false alarm (blocking a
+  real website) is the costly error. Among all score thresholds whose validation precision
+  is at least 99%, the rule takes those with the best recall and, of those, the highest one
+  (the fewest false alarms for the same phishing caught). The threshold is chosen on
+  validation data, stored with the registered model, and never changed using test data.
+- Also reported: ROC-AUC, precision, recall, F1, false-positive rate, the confusion matrix
+  (phishing positive), and PR-AUC on the hard subgroup.
+- **Baselines** logged beside the AutoML trials: `majority_class` (predicts the training
+  prior) and `url_format_rules` (logistic regression on the three format flags).
+
+### Data versions
+
+The sequence the course TA asked for: load the data, register a clean base version, change
+the data, EDA, model, roll back to the base, change the data differently, EDA, model,
+results. One Delta table (`urls`), one loader (`load_version`), one variable name.
+
+| Version of `urls` | Made from | Change | Used by |
+|---|---|---|---|
+| v0 | the downloaded CSV | none: the clean base | everything below |
+| v1 | v0 | deduplicate, length filter, website groups and split; model text = the raw URL | EDA v1, AutoML v1 |
+| (roll back) | `load_version("urls", 0)` | | |
+| v2 | v0 | same cleaning and split; model text = the URL without scheme, leading `www.` and trailing `/` | EDA v2, AutoML v2 |
+| `production_batches` v0 | the test rows of the champion's data version | the clean test batch | baseline validation |
+| `production_batches` v1 to v4 | roll back to v0 each time | one corruption each | drift simulation |
+
+`phishing/config.py` names the data versions, the TF-IDF settings and the AutoML settings in
+one place, and every MLflow run logs its data version, feature version and settings hash.
+
+## Run it locally
+
+**You need:** Docker with Compose v2 (Docker Desktop, or Docker Engine on Linux; Windows via
+WSL 2), a Docker engine with 8 GB of memory or more (16 GB is comfortable), about 15 GB of
+free disk, `bash`, `curl`, `tar`, `gzip` and Python 3 (standard library only, used by
+`scripts/dagctl.py`). Nothing else is installed on your machine; everything else is in the
+images.
+
+```bash
+git clone https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops.git
+cd adsp32021-phishing-url-mlops
+./scripts/run_all.sh
+```
+
+That is the whole pipeline, and it is exactly what the GitHub Actions workflow runs. It
+takes about 40 to 55 minutes on a 4-core machine (a quick functional check with
+`AUTOML_TIME_BUDGET_S=120 ./scripts/run_all.sh` takes about 20 minutes; the time budget
+and the CPU threads are in `.env`, created from `.env.example` on the first run). When it
+ends, the stack is still running:
+
+| What | Address |
+|---|---|
+| Airflow (no login on localhost) | http://localhost:8080 |
+| MLflow tracking and registry | http://localhost:5000 |
+| API interactive docs | http://localhost:8000/docs |
+| Evidently dashboard | http://localhost:8001 |
+
+Stop it with `docker compose --profile serve down -v`, or remove it together with every
+generated file with `./scripts/clean.sh`.
+
+### What `run_all.sh` does, step by step, with expected output and time
+
+| Step | Command it runs | Expected result | Time (4 cores) |
+|---|---|---|---|
+| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 6 to 9 min cold, 2 min warm |
+| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 25 to 30 min |
+| 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | 2 to 3 min |
+| 4 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt` | 1 min |
+| 5 | unpause `phishing_monitoring`, wait for a scheduled run | a green scheduled run before any batch exists | 0 to 5 min |
+| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 4 to 6 min |
+| 7 | `tools/export_mlflow.py`, `pg_dump`, artifact tarball | `reports/mlflow_runs.csv`, `.runtime/export/*` | 1 min |
+| 8 | `tools/check_alerts.py` | `PASS` on all five batches; exit status 0 | seconds |
+
+The Airflow tasks, in order:
+
+| DAG | Tasks | Writes |
+|---|---|---|
+| `phishing_training` | `ingest` > `version_raw` > `prepare_v1` > `eda_v1` > `automl_v1` > `rollback_and_prepare_v2` > `eda_v2` > `automl_v2` > `register` > `export` | Delta `urls` v0 to v2, MLflow runs and registry, `reports/data_preparation.json`, `model_comparison.csv`, `automl_summary.json`, `automl_trials.csv`, `training_summary.json`, figures, `serving/model/` |
+| `phishing_production_validation` | `reset_state` > `prepare_clean_batch` > `send_clean_test` > `release_labels_clean_test` > `compare_with_baseline` > `monitor_clean_test` > for each corruption `make_`, `send_`, (`release_labels_`), `monitor_` > `summarize` | Delta `production_batches` v0 to v4, the prediction log, `reports/production_validation.json` |
+| `phishing_monitoring` (every 5 minutes, and after each batch) | `check_api_health` > `find_new_batches` > `run_checks` > `raise_alerts` | Evidently snapshots, `reports/monitoring/monitoring_summary.csv`, `alerts.json`, one HTML report per batch |
+
+### Running one piece by hand
+
+Open Airflow at http://localhost:8080, unpause a DAG and press the trigger button, or run
+one step in the pipeline environment:
+
+```bash
+docker compose exec airflow-scheduler bash -c "cd /opt/project && /opt/ml-venv/bin/python -m phishing.steps eda_v1"
+```
+
+The unit tests need Python 3.12 and `pip install -r requirements-dev.txt`:
+
+```bash
+python -m pytest tests/unit tests/smoke        # pure logic, a tiny AutoML run, the API contract
+python tools/check_docstrings.py && python tools/check_isolation.py
+```
+
+## The API
+
+`POST /predict` takes `{"urls": ["https://...", ...]}` with 1 to 1,000 URLs and returns, for
+each URL, `phishing_probability`, `is_phishing` (probability at or above the threshold stored
+with the model) and `error`. An empty URL or one over 2,048 characters is not scored (`error`
+says why) and the other URLs in the request are. A body with any other field is refused with
+HTTP 422. `GET /health` reports the registered model, registry version, semantic version,
+data version and threshold. Every input, scored or not, is written to the prediction log
+with the batch name from the `X-Batch-Id` header and the time the request took.
+
+```bash
+curl http://localhost:8000/health
+curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
+     -d '{"urls": ["https://www.wikipedia.org", "http://paypal.com.account-verify.example.ru/login.php"]}'
+```
+
+## Monitoring and alerts
+
+The `phishing_monitoring` DAG compares each batch of the API's log with the champion's
+validation baseline. Each check is an Evidently test; a failed test is an alert.
+
+| Check | Data | Alert when |
+|---|---|---|
+| API health | `/health` | not 200 within 5 seconds (the task fails) |
+| Rejected inputs | prediction log | more than 1% of a batch rejected |
+| Input drift | 10 URL features | normed Wasserstein distance of a feature at or above 0.1; half or more of the monitored columns drifting |
+| Output drift | phishing score | normed Wasserstein distance at or above 0.1 |
+| Performance | flags joined with labels that arrive later | precision or recall more than 5 points below the validation baseline |
+
+An alert reaches three places: (1) the last task of the run, `raise_alerts`, fails, so the
+run is red in the Airflow grid; (2) a line `ALERT [batch] check: description` is printed in
+the task log and the alert is appended to `reports/monitoring/alerts.json`; (3)
+`tools/check_alerts.py`, the last step of `run_all.sh`, asserts the designed pattern and
+fails the run otherwise (in GitHub Actions it also writes one annotation per alert and a
+table in the job summary).
+
+**The anomaly verification** sends four corrupted copies of the clean test batch:
+
+| Batch | Corruption | Kind | Must be caught by |
+|---|---|---|---|
+| `random_values` | 30% of URLs replaced by random strings of 300 to 4,000 characters | out-of-bounds values | any check |
+| `swapped_columns` | the row-id and URL columns swapped, so ids arrive as URLs | swapped feature columns | any check |
+| `schema_change` | the URL field renamed, so requests carry `links` | changed schema | the rejected-share check (every request is refused with 422) |
+| `attacker_adaptation` | phishing URLs rewritten as `https://www.<host>` with no path | concept drift (labels known) | the recall check, once labels arrive |
+
+`tools/check_alerts.py` fails unless the clean batch raises zero alerts and every corrupted
+batch raises at least one (with the two special cases above).
+
+## Model versions
+
+MLflow numbers registry versions 1, 2, 3. Each version also gets a **semantic version** tag:
+MAJOR when the API input schema changes, MINOR for a retrained or different model, PATCH for
+a threshold-only change (`phishing/semver.py`). The first run registers the data version 1
+winner as 1.0.0 and the data version 2 winner as 1.1.0. The **champion rule**, fixed before
+any run: the version with the higher validation PR-AUC gets the alias `champion` (a tie goes
+to the lower data version). The Docker image is tagged with the champion's semantic version,
+`/health` returns it, and the tags on the registry version hold the data version, feature
+version, estimator, threshold, validation scores, settings hash and git commit.
+
+## The same run in CI
+
+`.github/workflows/mlops-pipeline.yml` has two jobs that matter:
+
+- **checks** (about 10 minutes): installs the pinned packages and runs `pip check`, the
+  docstring and test-isolation checks, the unit tests, a smoke test that runs the real FLAML
+  call and an MLflow round trip on 600 synthetic URLs, the API contract tests, a parse of the
+  three DAGs with Airflow 3.4.0 itself, and `docker compose config`.
+- **pipeline** (about 50 minutes): `./scripts/run_all.sh` on the runner, then Playwright
+  screenshots of the Airflow, MLflow, API docs and Evidently pages, the architecture diagram
+  rendered from Mermaid, logs and image digests, and the slide deck built from the run's own
+  files. Everything is uploaded as the artifact `evidence-<run number>`.
+
+Download an artifact with `gh run download <run id> -n evidence-<run number>`.
+
+## Evidence map
+
+| Spec point | Where to look |
+|---|---|
+| Dataset, target, checksum | `reports/data_preparation.json`; the `ingest` task log |
+| Evaluation metric and justification | this README; `reports/training_summary.json` |
+| Train/test split, test isolation | `reports/data_preparation.json` ("groups_in_more_than_one_split": 0); `tools/check_isolation.py`; task order of `phishing_production_validation` |
+| Orchestrator, automated preprocessing and training | Airflow DAG `phishing_training`: `screenshots/airflow_training_graph.png`, `airflow_runs.json` |
+| AutoML, hyperparameters, metrics, artifacts in MLflow | `reports/mlflow_runs.csv`, `automl_trials.csv`, `automl_summary.json`, `mlflow_artifacts.txt`, `screenshots/mlflow_automl_runs.png`; the full database dump in the artifact's `.runtime/export/` |
+| Model registry, semantic versions | `reports/mlflow_registry.json`, `screenshots/mlflow_registry.png`, `mlflow_registry_version.png` |
+| Containerized deployment, real-time predictions | `Dockerfile`, `reports/api_demo.txt`, `screenshots/api_docs.png`, the `tests/test_live_api.py` output in the log |
+| Monitoring dashboard | `screenshots/evidently_dashboard.png` |
+| Baseline validation | `reports/production_validation.json` (`api_vs_offline`, `validation_baseline`, `test`), `figures/test_confusion_matrix.png` |
+| Drift simulation and anomaly verification | `reports/monitoring/` (`monitoring_summary.csv`, `alerts.json`, `alert_check.txt`, one HTML report per batch), `screenshots/airflow_monitoring_runs.png`, `evidently_drift_random_values.png`, `evidently_tests_attacker.png` |
+| Reproducibility | `logs/versions.txt` (image digests), `logs/pip-freeze-*.txt`, the workflow run |
 
 ## Repository
 
 ```
-pipeline.py               Prefect flow: ingest -> version -> prepare -> train -> register -> export
-production_validation.py  sends the clean and corrupted test batches to the API, then runs the monitoring
-monitor.py                Prefect flow: the monitoring step on its own (can run on a schedule)
-phishing/
-  config.py               every path, seed, data version, model setting and alert threshold
-  data.py                 download, Delta Lake versions, cleaning, website-grouped split, EDA numbers
-  features.py             numeric URL features (format-rules baseline and drift monitoring)
-  train.py                candidate models, metrics, MLflow tracking, model selection
-  registry.py             semantic version tags, champion alias, export for serving
-  monitoring.py           Evidently checks, dashboard and alerts
-serving/
-  app.py                  FastAPI service: GET /health, POST /predict, prediction log
-  requirements.txt        packages for the Docker image
-tests/test_api.py         API tests against the exported model
-Dockerfile                serving image
-requirements.txt          packages for the pipeline, monitoring and tests
-reports/                  outputs of the runs described below (figures, tables, screenshots)
+README.md                    this file
+docker-compose.yml           the whole stack, used by CI and locally
+.env.example                 AutoML time budget and CPU threads
+Dockerfile                   API image (FastAPI + the exported champion)
+requirements.txt             pipeline packages, pinned (installed in /opt/ml-venv in the Airflow image)
+requirements-dev.txt         adds what the tests, screenshots and slides need
+docker/                      Airflow, MLflow and Evidently images, Postgres init script
+dags/                        three thin Airflow DAG files; each task runs one pipeline step
+phishing/                    the pipeline package
+  config.py                  every path, seed, data version, AutoML setting, threshold
+  data.py                    download, Delta versions, cleaning, split, EDA
+  features.py                URL features, text normalization of data version 2
+  metrics.py                 PR-AUC, the operating-point rule, confusion-matrix metrics
+  train.py                   baselines, the servable pipeline, the champion rule
+  automl.py, trials.py       FLAML search, MLflow logging of every trial
+  registry.py, semver.py     semantic versions, champion alias, export for serving
+  corruptions.py             the four drift corruptions
+  validation.py              sending batches, label release, baseline comparison
+  monitoring.py              Evidently checks, dashboard, alerts
+  steps.py                   command-line entry point used by every Airflow task
+serving/                     FastAPI app and its requirements
+scripts/                     run_all.sh (the one entry point), dagctl.py, api_demo.sh, clean.sh
+tools/                       check_alerts, check_isolation, check_docstrings, check_dags,
+                             capture_screenshots, export_mlflow, build_slides, update_readme
+tests/                       unit/ (pure logic), smoke/ (CI), test_live_api.py (running stack)
+docs/architecture.mmd        the architecture diagram source
+reports/                     outputs of the committed CI run
+.github/workflows/           the CI workflow
 ```
-
-## Data
-
-- Dataset: UCI PhiUSIIL Phishing URL dataset (id 967, CC BY 4.0), 235,795 labelled URLs.
-  The pipeline downloads the official archive and checks its SHA-256 before using it.
-- Only the `URL` and `label` columns are used. None of the dataset's precomputed
-  features are used, and no URL in the dataset is ever visited.
-- Target: `phishing = 1 - label` (the source codes legitimate as 1).
-- Cleaning: exact duplicate URLs are dropped (keeping the first copy; no URL has
-  conflicting labels) and URLs longer than 2,048 characters, the API's limit, are dropped.
-- Split: every URL is assigned to a website group, its registrable domain from the
-  Public Suffix List (for example `example.co.uk`), or its host when there is none
-  (IP addresses). Each group goes to train, validation or test (70/15/15) by a hash of
-  its name with seed 2026, so a website never appears in two splits and the test set
-  measures performance on websites the model has never seen.
-- The test split is not used for exploration, training, model selection or
-  threshold tuning. Its labels are read for the first time in
-  `production_validation.py`, after its URLs have been scored by the deployed API.
-
-EDA (training and validation rows only, 201,900 URLs):
-
-| | Legitimate | Phishing |
-|---|---|---|
-| Share of rows | 56.8% | 43.2% |
-| Median URL length (characters) | 27 | 34 |
-| Starts with `https://` | 100% | 48.8% |
-| Host starts with `www.` | 100% | 41.2% |
-| No path (`/` or empty) | 100% | 72.9% |
-| All three of the above | 100% | 1.05% |
-
-Every legitimate URL in the dataset is a bare `https://www.<domain>` home page, while
-almost no phishing URL is. A model can therefore score well just by checking this
-format, so the project also reports results on the URLs that have all three format
-flags (the hard cases) and includes a three-flag baseline (`url_format_rules`) to
-measure how much the URL text adds beyond the format. Figure:
-`reports/figures/eda_format_flags.png`.
-
-## Evaluation metric
-
-- Model selection uses PR-AUC (average precision) for the phishing class on the
-  validation split. It measures how well phishing URLs are ranked above legitimate
-  ones over all thresholds and, unlike accuracy or ROC-AUC, it is not inflated by the
-  many easy legitimate URLs.
-- The operating point is the highest recall with precision of at least 99%. A flag
-  would feed a warn or block list, so a false alarm (blocking a real website) is the
-  costly error. The threshold is chosen on validation data, stored with the
-  registered model, and never changed using test data.
-- Also reported: ROC-AUC, precision, recall, false-positive rate and the confusion
-  matrix (positive class = phishing).
-
-## Run it locally
-
-Requirements: Python 3.12, Docker (Docker Desktop or Colima), about 3 GB of disk.
-All commands are run from the repository root.
-
-### 1. Environment
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-### 2. Training pipeline (Prefect)
-
-```bash
-python pipeline.py
-```
-
-This runs the Prefect flow `phishing-url-training-pipeline` (under four minutes on a
-laptop; the first run spends about a minute downloading the data). Without a Prefect server it starts a temporary one; to keep the run history
-and see it in the Prefect UI, start a server first:
-
-```bash
-prefect server start                                       # UI at http://127.0.0.1:4200
-export PREFECT_API_URL=http://127.0.0.1:4200/api           # in the terminal that runs the flow
-python pipeline.py
-```
-
-| Task | What it does | Output |
-|---|---|---|
-| `ingest` | downloads the UCI archive (first run only) and checks its SHA-256 | `data/raw/` |
-| `version_raw` | saves the source rows as version 0 of the Delta table `urls` (the clean base) | `data/delta/urls` v0 |
-| `prepare` | reloads v0, cleans, groups and splits it, saves version 1, computes the EDA numbers | `data/delta/urls` v1, `reports/data_preparation.json`, `reports/figures/eda_format_flags.png` |
-| `train_models` | trains the six candidates on train, scores them on validation, logs each to MLflow, registers the best | `mlflow.db`, `mlartifacts/`, `reports/model_comparison.csv` |
-| `register` | gives the new registry version a semantic version tag and the `champion` alias | registry tags |
-| `export` | loads `models:/phishing-url-classifier@champion` and writes it for the image | `serving/model/` |
-
-Experiment tracking UI:
-
-```bash
-mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000    # http://127.0.0.1:5000
-```
-
-The experiment `phishing-url-detection` has one parent run, `model-selection`, with
-one nested run per candidate (parameters, validation metrics and fit time). The
-parent run holds the comparison table, the confusion matrix, the monitoring baseline
-and the selected model. The registered model is `phishing-url-classifier`.
-
-### 3. Tests
-
-```bash
-pytest tests/
-```
-
-The tests load the exported model in the FastAPI app and check `/health`, that
-`/predict` returns exactly the model's scores, that an over-long URL is rejected
-while the rest of the request is scored, and that a request with a changed schema
-is refused and logged.
-
-### 4. Build and run the API container
-
-```bash
-docker build -t phishing-url-api:1.0.0 .
-mkdir -p logs
-docker run -d --name phishing-url-api -p 8000:8000 -v "$PWD/logs:/app/logs" phishing-url-api:1.0.0
-```
-
-The image holds the champion model exported in step 2; the `logs/` folder receives the
-prediction log the monitoring reads. Try it:
-
-```bash
-curl http://127.0.0.1:8000/health
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
-     -d '{"urls": ["https://www.wikipedia.org", "http://paypal.com.account-verify.example.ru/login.php"]}'
-```
-
-Interactive API docs: http://127.0.0.1:8000/docs.
-
-API rules: `POST /predict` takes `{"urls": [...]}` with 1 to 1,000 URLs and returns,
-for each URL, `phishing_probability`, `is_phishing` (probability at or above the
-threshold stored with the model) and `error`. An empty URL or one over 2,048
-characters is not scored (`error` says why), and the other URLs in the request are.
-A body with any other field is refused with HTTP 422. Every input, scored or not, is
-written to `logs/predictions.jsonl` with the batch name from the `X-Batch-Id` header.
-
-### 5. Production validation and drift simulation
-
-With the container running:
-
-```bash
-python production_validation.py
-```
-
-1. Baseline validation: the test split (never seen before) is sent to the API as
-   batch `clean_test`. The API's scores are compared with the registered model run
-   offline, the test labels are released, and the test metrics are compared with the
-   validation baseline.
-2. Drift simulation: four corrupted copies of the test batch are sent. Each is made
-   from version 0 of the Delta table `production_batches` (the clean batch) and saved
-   as the next version, so each batch can be reloaded later.
-
-| Batch | Corruption | Kind of drift |
-|---|---|---|
-| `random_values` | 30% of URLs replaced by random strings of 300 to 4,000 characters | out-of-bounds values |
-| `swapped_columns` | the row-id and URL columns swapped, so ids arrive as URLs | swapped feature columns |
-| `schema_change` | the URL column renamed `link`, so requests carry `links` | changed schema |
-| `attacker_adaptation` | phishing URLs rewritten as `https://www.<host>` with no path, the format legitimate URLs have | concept drift (labels known) |
-
-3. Monitoring: Evidently compares each batch with the validation baseline, adds one
-   snapshot per batch to the dashboard (dated one day apart from 2026-11-30), saves an
-   HTML report per batch in `reports/monitoring/`, and writes every failed check to
-   `reports/monitoring/alerts.json` and to the console as an `ALERT` line.
-
-The monitoring can also run on its own over everything the API has logged:
-
-```bash
-python monitor.py
-```
-
-### 6. Monitoring dashboard
-
-```bash
-evidently ui --workspace monitoring_workspace --port 8001       # http://127.0.0.1:8001
-```
-
-Project "Phishing URL classifier". Checks on every batch, each an Evidently test whose
-failure is an alert:
-
-| Check | Data used | Alert when |
-|---|---|---|
-| Rejected inputs | prediction log | more than 1% of inputs rejected |
-| Input drift | 10 URL features | normed Wasserstein distance of a feature at or above 0.1; half or more of the monitored columns drifting |
-| Output drift | phishing score | normed Wasserstein distance at or above 0.1 |
-| Precision, recall | flags joined with labels that arrive later | more than 5 points below the validation baseline |
-
-## Data and model versions
-
-- Data: one loader, `load_version(table, version)`, reads any version of a Delta table.
-  `urls` v0 is the clean base (source rows as downloaded), v1 the prepared data; the
-  pipeline always prepares v1 from v0, and a rerun checks that the saved v1 equals a
-  fresh preparation. In `production_batches`, each run of `production_validation.py`
-  saves the clean test batch, rolls back to it and saves each corrupted copy from it
-  (on the first run: v0 clean, v1 to v4 corrupted).
-- Models: MLflow numbers registry versions 1, 2, 3; each version also gets a `semver`
-  tag. MAJOR changes when the API input schema changes, MINOR for a retrained or
-  different model, PATCH for a threshold-only change. The first version is 1.0.0. The
-  version to deploy carries the alias `champion`, and the image is built from it.
-- Every setting (paths, seed, split, candidate models, TF-IDF settings, thresholds) is
-  in `phishing/config.py`, and every MLflow run logs the data version it used.
 
 ## Results
 
-All numbers below come from the runs of the commands above, saved in `reports/`.
+All numbers below are written from the files in `reports/` by `tools/update_readme.py`.
 
-Data preparation (`reports/data_preparation.json`): 235,795 source rows; 425 exact
-duplicate URLs and 8 URLs over 2,048 characters removed; 235,362 rows in 197,706
-website groups; train / validation / test = 168,178 / 33,722 / 33,462 rows; no group
-in more than one split.
+<!-- generated:results start -->
+The result tables are written here by `tools/update_readme.py` from the files of a pipeline run in `reports/`.
+<!-- generated:results end -->
 
-Model selection on the validation split (`reports/model_comparison.csv`, MLflow
-experiment `phishing-url-detection`):
+## Reproducibility and limits
 
-| Candidate | Algorithm | PR-AUC | ROC-AUC | Recall at precision >= 99% | PR-AUC, URLs with all 3 flags |
-|---|---|---|---|---|---|
-| char_tfidf_logreg_C10 (selected) | LogisticRegression, C=10 | 0.9987 | 0.9985 | 0.9958 | 0.666 |
-| char_tfidf_sgd_log_loss | SGDClassifier, log loss | 0.9987 | 0.9985 | 0.9956 | 0.662 |
-| char_tfidf_logreg_C1 | LogisticRegression, C=1 | 0.9984 | 0.9982 | 0.9943 | 0.567 |
-| char_tfidf_naive_bayes | ComplementNB | 0.9936 | 0.9947 | 0.8945 | 0.510 |
-| url_format_rules | LogisticRegression on 3 flags | 0.9924 | 0.9937 | 0.9874 | 0.008 |
-| majority_class | DummyClassifier | 0.3952 | 0.5000 | 0 | 0.008 |
-
-The format baseline already reaches PR-AUC 0.9924, which confirms the EDA finding. The
-character n-gram models add most on the hard cases: on URLs with all three format
-flags, PR-AUC goes from 0.008 to 0.666. The selected model flags a URL when its
-phishing probability is at least 0.0561, the lowest validation threshold with
-precision of at least 99%.
-
-Baseline validation through the API (`reports/production_validation.json`):
-
-| Metric (threshold 0.0561) | Validation | Test, through the API |
-|---|---|---|
-| PR-AUC | 0.9987 | 0.9991 |
-| ROC-AUC | 0.9985 | 0.9989 |
-| Precision | 99.19% | 99.14% |
-| Recall | 99.58% | 99.64% |
-| False-positive rate | 0.53% | 0.56% |
-| Confusion matrix (TN, FP, FN, TP) | 20,285, 109, 56, 13,272 | 20,153, 114, 47, 13,148 |
-| PR-AUC, URLs with all 3 flags | 0.666 | 0.696 |
-
-The API's scores equal the registered model's scores computed offline (largest
-difference 1.7e-18, same flag on all 33,462 URLs).
-
-Monitoring (`reports/monitoring/monitoring_summary.csv` and `alerts.json`):
-
-| Batch | Inputs | Rejected | Drifted columns | Score drift | Precision | Recall | Alerts |
-|---|---|---|---|---|---|---|---|
-| clean_test | 33,462 | 0% | 0 of 11 | 0.002 | 99.1% | 99.6% | 0 |
-| random_values | 33,462 | 15.5% | 10 of 11 | 0.215 | - | - | 12 |
-| swapped_columns | 33,462 | 0% | 10 of 11 | 1.239 | - | - | 11 |
-| schema_change | 33,462 | 100% | - | - | - | - | 1 |
-| attacker_adaptation | 31,447 | 0% | 9 of 11 | 0.645 | 97.8% | 44.8% | 11 |
-
-- Random values: the API rejects the 5,174 random strings over 2,048 characters, and
-  the rest shift every length and character-count feature.
-- Swapped columns: numeric ids arrive as URLs; nothing is rejected, but the URL
-  features and the score drift.
-- Schema change: every request is refused with HTTP 422, so no prediction is made;
-  only the rejected-share check can see this, and it fires at 100%.
-- Attacker adaptation: phishing URLs that copy the legitimate format are still
-  accepted and look normal one by one, but the format flags and the score drift
-  before any label arrives, and once labels arrive recall falls from 99.6% to 44.8%
-  and the recall check fails.
-
-## Reproducibility
-
-- Package versions are pinned in `requirements.txt` and `serving/requirements.txt`.
+- Package versions are pinned in `requirements.txt`, `serving/requirements.txt` and the
+  Dockerfiles; the CI artifact lists the image digests and the `pip freeze` of both images.
 - The dataset is checked against its SHA-256; the split depends only on a hash of each
-  website group and seed 2026; SGD uses the same seed; the drift batches use a seeded
-  random generator. Rerunning the commands above gives the same split, models,
-  threshold and metrics.
-- Generated files (`data/`, `mlflow.db`, `mlartifacts/`, `serving/model/`, `logs/`,
-  `monitoring_workspace/`) are not in the repository; the commands rebuild them.
-
-## Limits
-
-- Every legitimate URL in this dataset is a home page, so the test numbers are higher
-  than they would be on real traffic; the attacker-adaptation batch shows the effect.
-  The next step is adding newer labelled URLs with paths, then retraining (a MINOR
-  version under the rule above).
-- The dataset has no timestamps, so the dashboard dates are one day per batch; real
-  performance monitoring needs labels that arrive after scoring, as the labelled
-  batches do here.
+  website group and seed 2026; FLAML, the corruptions and the baselines use seed 2026.
+  Rerunning gives the same data versions, splits, baselines, thresholds and alert pattern.
+- **AutoML tolerance.** FLAML picks estimators partly by measured trial time, so a rerun on
+  another machine can choose a slightly different configuration. AutoML metrics are
+  comparable within about 0.002 PR-AUC; the registered model, its exact configuration and the
+  MLflow run id are the record of what was deployed. Exact replay of the chosen
+  configuration is not built.
+- Every legitimate URL in this dataset is a home page, so the test numbers are higher than
+  they would be on real traffic; the attacker-adaptation batch shows the effect. The next
+  step is newer labelled URLs with paths, then retraining (a MINOR version).
+- The dataset has no timestamps, so drift over time is simulated with batches, and the
+  dashboard shows the real time each batch was checked.
+- The local login is switched off for the demo stack (Airflow's documented local-only
+  setting) and MLflow accepts the host names of the compose network; do not expose the
+  published ports to a network you do not trust.
 
 ## Data source
 
-Prasad, A. and Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered
-phishing URL detection framework based on similarity index and incremental learning.
-Computers & Security, 136, 103545. Dataset: UCI Machine Learning Repository, id 967,
+Prasad, A. and Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered phishing
+URL detection framework based on similarity index and incremental learning. Computers &
+Security, 136, 103545. Dataset: UCI Machine Learning Repository, id 967,
 https://archive.ics.uci.edu/dataset/967 (CC BY 4.0).
