@@ -149,6 +149,13 @@ def click_if_present(page, text: str) -> None:
 # 3. The pictures
 # =============================================================================
 
+def show_more_columns(page) -> None:
+    """Expand the runs table's collapsed metric and parameter columns (MLflow shows six by default)."""
+    more = page.get_by_text("Show more columns").first
+    if more.count():
+        more.click()
+
+
 def capture_automl_runs(shooter: Shooter, experiment: str) -> None:
     """The MLflow runs table of one experiment: only the AutoML trials, best validation PR-AUC
     first (the parent runs would otherwise show collapsed, hiding the trials). The runs tab has
@@ -158,7 +165,7 @@ def capture_automl_runs(shooter: Shooter, experiment: str) -> None:
     # Wide window: the assistant pane takes a third of the width and would hide the metric columns.
     shooter.page.set_viewport_size({"width": 2400, "height": 950})
     shooter.shot("mlflow_automl_runs", f"{MLFLOW}/#/experiments/{experiment}/runs?{query}", wait_text="trial-",
-                 pause_ms=8000, clip=without_mlflow_assistant)
+                 pause_ms=8000, actions=show_more_columns, clip=without_mlflow_assistant)
     shooter.page.set_viewport_size({"width": 1500, "height": 950})
 
 
