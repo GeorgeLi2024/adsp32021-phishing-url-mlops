@@ -84,9 +84,17 @@ def results() -> str:
     parts.append("**AutoML per data version** (`reports/automl_summary.json`, MLflow experiment `phishing-url-detection`):\n\n" + table(
         ["Data version", "Winner", "Trials", "Search time", "PR-AUC", "ROC-AUC", "Recall at precision >= 99%",
          "PR-AUC, URLs with all 3 flags"],
-        [[f"{key}: {s['data_version_name']}", s["estimator"], s["automl_trials"], f"{s['automl_search_seconds']:.0f} s",
+        [[f"{key}: {s['data_version_name']}", s["estimator"], s["automl_trials"],
+          f"{s['automl_search_seconds']:.0f} s (budget {s['automl_time_budget_s']} s)",
           f"{s['validation']['average_precision']:.4f}", f"{s['validation']['roc_auc']:.4f}", pct(s["validation"]["recall"]),
           f"{s['format_flag_subgroup']['average_precision']:.3f}"] for key, s in automl.items()]))
+
+    version = automl[str(served["data_version"])]
+    rule, champion = version["baselines"]["url_format_rules"], version["validation"]
+    parts.append(f"**Champion against the three-flag rule** (validation split): the rule has {rule['fp']:,} false alarms and recall "
+                 f"{pct(rule['recall'])} (PR-AUC {rule['average_precision']:.4f}); the champion has {champion['fp']:,} false alarms and "
+                 f"recall {pct(champion['recall'])} (PR-AUC {champion['average_precision']:.4f}). It catches "
+                 f"{champion['tp'] - rule['tp']:,} more phishing URLs and raises {champion['fp'] - rule['fp']:,} more false alarms.")
 
     comparison = rows("model_comparison.csv")
     parts.append("**Model comparison** (`reports/model_comparison.csv`; AutoML rows are the best trial of each estimator):\n\n" + table(

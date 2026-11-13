@@ -19,10 +19,12 @@ Needs python-pptx and Pillow. Runs in the CI job after the screenshots are captu
 
 import csv
 import json
+import math
 import os
 import re
 import sys
 import tempfile
+import textwrap
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -380,6 +382,7 @@ def slide_metric(deck, run):
     """4. Evaluation metric and the threshold rule."""
     selection = run.training["selection"]
     val, threshold = selection["validation"], selection["threshold"]
+    rule = selection["baselines"]["url_format_rules"]
     slide = deck.slide("Evaluation metric", "Chosen for the cost of a false alarm and for the class that matters")
     deck.bullets(slide, Inches(0.6), Inches(1.5), Inches(6.9), Inches(5.4), [
         ("Model selection: PR-AUC (average precision)",),
@@ -391,7 +394,10 @@ def slide_metric(deck, run):
         "• Chosen on validation data only, stored with the registered model, never changed after test data.",
         ("Baselines beside the AutoML trials",),
         "• Majority class and a three-flag format model show how much the URL text adds.",
-    ], size=14)
+        f"• The three-flag rule has {rule['fp']} false alarms on validation, the champion {val['fp']:,}: the champion's gain "
+        f"is recall ({pct(rule['recall'], 2)} to {pct(val['recall'], 2)}). The rule's perfect precision comes from this "
+        "dataset, where every legitimate URL has the three flags.",
+    ], size=13)
     deck.picture(slide, run.image("figures/validation_confusion_matrix.png"), Inches(7.9), Inches(1.5), Inches(5.0),
                  Inches(4.1), border=False)
     deck.caption(slide, Inches(7.9), Inches(5.75), Inches(5),
@@ -408,7 +414,7 @@ def slide_architecture(deck, run):
                   ["Airflow DAG phishing_training (week 3)"], size=13, color=BLUE, bold=True)
     train_boxes = [("Ingest + version", ["UCI archive, SHA-256", "Delta Lake urls v0 (week 2)"]),
                    ("Prepare + EDA", ["v1 raw text, roll back,", "v2 scheme and www removed"]),
-                   ("AutoML", ["FLAML: lgbm, xgboost,", "lrl1, lrl2 (week 4)"]),
+                   ("AutoML", ["FLAML: lrl2, lrl1,", "xgboost (week 4)"]),
                    ("MLflow tracking", ["every trial: hyperparameters,", "metrics, artifacts (week 3)"]),
                    ("Model registry", ["semver tags,", "alias champion"])]
     for x, (title, lines) in zip(xs, train_boxes):
@@ -494,9 +500,13 @@ def slide_mlflow_runs(deck, run):
                      f"{summary['validation']['average_precision']:.4f}"])
     deck.table(slide, Inches(8.4), Inches(1.6), Inches(4.5), rows, [1.9, 0.9, 0.7, 1.0], size=12)
     deck.picture(slide, run.image("figures/automl_trials.png"), Inches(8.4), Inches(2.9), Inches(4.5), Inches(2.3))
+    searches = " and ".join(f"{run.automl[v]['automl_search_seconds']:.0f} s" for v in ("1", "2"))
+    tried = "; ".join(f"data v{v}: " + ", ".join(f"{c['candidate'].removeprefix('automl_')} {int(c['trials'])}"
+                      for c in run.training["comparison"] if c["kind"] == "automl_best_trial" and str(c["data_version"]) == v)
+                      for v in ("1", "2"))
     deck.text_box(slide, Inches(8.4), Inches(5.35), Inches(4.5), Inches(1.5), [
-        f"• FLAML search, {run.automl['1']['automl_time_budget_s']} s per data version; majority-class and "
-        "three-flag baselines are logged beside the trials.",
+        f"• FLAML budget {run.automl['1']['automl_time_budget_s']} s per data version; the searches took {searches}.",
+        f"• Trials per estimator: {tried}.",
         "• Selection metric: validation PR-AUC; the test set is not used."], size=12)
 
 
@@ -533,7 +543,8 @@ def slide_deployment(deck, run):
     deck.caption(slide, Inches(0.6), Inches(6.5), Inches(6.5), "Interactive docs served by the running container (localhost:8000/docs)")
     lines = run.api_demo.strip().splitlines()
     deck.text_box(slide, Inches(7.3), Inches(1.55), Inches(5.7), Inches(5.0),
-                  [(line[:92], {"font": "Courier New", "size": 8, "color": NAVY, "space": 0}) for line in lines], size=8)
+                  [(part, {"font": "Courier New", "size": 8, "color": NAVY, "space": 0})
+                   for line in lines for part in textwrap.wrap(line, 80, subsequent_indent="  ") or [""]], size=8)
 
 
 def slide_baseline(deck, run):
@@ -556,7 +567,7 @@ def slide_baseline(deck, run):
         [3.0, 1.7, 1.7], size=13)
     sent = production.get("sent", {}).get("clean_test", {})
     latency = (f"{sent['request_latency_p50_s'] * 1000:.0f} ms median, {sent['request_latency_p95_s'] * 1000:.0f} ms 95th "
-               f"percentile per {sent['sent'] // max(sent['requests'], 1)}-URL request") if sent else "see production_validation.json"
+               f"percentile per request of up to {math.ceil(sent['sent'] / sent['requests'])} URLs") if sent else "see production_validation.json"
     deck.text_box(slide, Inches(0.6), Inches(4.7), Inches(6.4), Inches(2.2), [
         f"• API against the registered model run offline: largest score difference {agreement['max_abs_score_difference']:.1e}, "
         f"same flag on {agreement['same_flag']:,} of {agreement['rows']:,} URLs.",
@@ -636,11 +647,11 @@ def slide_alerts(deck, run):
                        "Scheduled runs are green before the batches arrive; a run with a failed check fails its last task")
     deck.picture(slide, run.image("screenshots/airflow_monitoring_runs.png"), Inches(0.6), Inches(1.55), Inches(6.6), Inches(4.9))
     deck.caption(slide, Inches(0.6), Inches(6.5), Inches(6.6), "Airflow UI: runs of phishing_monitoring")
-    rows = [["Batch", "Alerts", "First failed checks"]]
+    rows = [["Batch", "Alerts", "First failed check"]]
     for batch in BATCH_LABELS:
         names = [a["check"] for a in run.alerts if a["batch"] == batch]
-        short = ", ".join(re.sub(r"^Value Drift for column ", "drift ", n)[:34] for n in names[:2]) or "none"
-        rows.append([batch, len(names), short])
+        first = re.sub(r"^Value Drift for column ", "drift ", names[0]) if names else "none"
+        rows.append([batch, len(names), first])
     deck.table(slide, Inches(7.4), Inches(1.6), Inches(5.5), rows, [1.7, 0.7, 3.1], size=11, height=0.5)
     deck.text_box(slide, Inches(7.4), Inches(4.75), Inches(5.5), Inches(2.1), [
         "• Three alert channels: the red Airflow run, reports/monitoring/alerts.json with an ALERT line in the task log, "
@@ -716,7 +727,7 @@ def fix_app_properties(path: Path, slides: int, words: int) -> None:
     app = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
            '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
            'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
-           f'<TotalTime>0</TotalTime><Words>{words}</Words><Application>python-pptx</Application>'
+           f'<TotalTime>0</TotalTime><Words>{words}</Words>'
            f'<PresentationFormat>Widescreen</PresentationFormat><Slides>{slides}</Slides><Notes>0</Notes>'
            '<HiddenSlides>0</HiddenSlides><MMClips>0</MMClips></Properties>')
     temporary = path.with_suffix(".tmp")

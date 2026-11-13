@@ -33,8 +33,9 @@ def test_headline_and_results_come_from_the_report_files(repo, monkeypatch):
     assert text.startswith("# Title\n") and "## Results" in text and "STALE" not in text
     assert "registry version 2 (v1.1.0, xgboost on data version 2)" in text and "run 7" in text
     assert "0.9991" in text and "99.14%" in text                       # test PR-AUC and precision
-    assert "| 1: raw URL text | lgbm | 40 | 612 s |" in text           # AutoML table row
+    assert "| 1: raw URL text | lgbm | 40 | 612 s (budget 600 s) |" in text   # AutoML table row
     assert "10 of 11" in text and "20,153, 114, 47, 13,148" in text
+    assert "the rule has 0 false alarms and recall 98.74%" in text and "raises 114 more false alarms" in text
 
 
 def test_a_readme_without_the_blocks_is_refused(repo):

@@ -59,7 +59,7 @@ def promote() -> dict:
             "data_version_name": summary["data_version_name"],
             "feature_version": summary["feature_version"],
             "estimator": summary["estimator"],
-            "threshold": f"{summary['threshold']:.6f}",
+            "threshold": str(summary["threshold"]),
             "val_average_precision": f"{summary['validation']['average_precision']:.4f}",
             "val_recall_at_99_precision": f"{summary['validation']['recall']:.4f}",
             "settings_hash": summary["settings_hash"],

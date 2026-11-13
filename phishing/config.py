@@ -85,8 +85,10 @@ TFIDF_PARAMS = {"analyzer": "char", "ngram_range": (3, 5), "min_df": 2,
                 "dtype": "float32"}
 
 # FLAML AutoML search, run once per data version. Estimators that accept a sparse
-# TF-IDF matrix: LightGBM, XGBoost, and L1 / L2 logistic regression.
-AUTOML_ESTIMATORS = os.environ.get("AUTOML_ESTIMATORS", "lgbm,xgboost,lrl1,lrl2").split(",")
+# TF-IDF matrix: L2 and L1 logistic regression and XGBoost. FLAML runs the first estimator
+# in the list first. LightGBM also works (add "lgbm" in AUTOML_ESTIMATORS), but one trial
+# took about 8 minutes on these 100,000 sparse columns, most of the time budget.
+AUTOML_ESTIMATORS = os.environ.get("AUTOML_ESTIMATORS", "lrl2,lrl1,xgboost").split(",")
 AUTOML_TIME_BUDGET_S = int(os.environ.get("AUTOML_TIME_BUDGET_S", "600"))   # seconds per data version
 AUTOML_N_JOBS = int(os.environ.get("AUTOML_N_JOBS", "4"))
 AUTOML_FIXED = {

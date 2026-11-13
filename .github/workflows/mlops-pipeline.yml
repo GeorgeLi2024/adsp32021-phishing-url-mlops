@@ -1,6 +1,6 @@
 # The whole MLOps pipeline, run on a GitHub-hosted runner.
 #
-#   checks    fast (about 10 minutes): unit tests, a tiny AutoML + MLflow smoke test, DAG
+#   checks    fast (about 3 minutes): unit tests, a tiny AutoML + MLflow smoke test, DAG
 #             parsing with Airflow, compose validation, docstring and test-isolation checks
 #   pipeline  slow (about 50 minutes): scripts/run_all.sh brings up docker-compose.yml and
 #             runs Airflow DAGs end to end; the same script a grader runs locally. Then

@@ -5,7 +5,7 @@ flowchart TB
             direction LR
             UCI[("UCI PhiUSIIL archive<br/>SHA-256 checked")] --> V0["Delta table urls<br/>v0 clean base"]
             V0 --> V1["urls v1<br/>raw URL text"]
-            V1 --> AUTO1["EDA v1 + FLAML AutoML<br/>lgbm, xgboost, lrl1, lrl2"]
+            V1 --> AUTO1["EDA v1 + FLAML AutoML<br/>lrl2, lrl1, xgboost"]
             V0 -. "roll back to v0" .-> V2["urls v2<br/>scheme and www removed"]
             V2 --> AUTO2["EDA v2 + FLAML AutoML"]
             AUTO1 --> MLF[("MLflow server<br/>Postgres + artifacts<br/>every trial tracked")]

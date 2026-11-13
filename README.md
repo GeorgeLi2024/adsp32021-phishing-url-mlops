@@ -36,7 +36,7 @@ flowchart TB
             direction LR
             UCI[("UCI PhiUSIIL archive<br/>SHA-256 checked")] --> V0["Delta table urls<br/>v0 clean base"]
             V0 --> V1["urls v1<br/>raw URL text"]
-            V1 --> AUTO1["EDA v1 + FLAML AutoML<br/>lgbm, xgboost, lrl1, lrl2"]
+            V1 --> AUTO1["EDA v1 + FLAML AutoML<br/>lrl2, lrl1, xgboost"]
             V0 -. "roll back to v0" .-> V2["urls v2<br/>scheme and www removed"]
             V2 --> AUTO2["EDA v2 + FLAML AutoML"]
             AUTO1 --> MLF[("MLflow server<br/>Postgres + artifacts<br/>every trial tracked")]
@@ -66,7 +66,7 @@ The same diagram is `docs/architecture.mmd`; the workflow renders it to
 | Tool | Version | Course week | Role here |
 |---|---|---|---|
 | Apache Airflow | 3.4.0 (LocalExecutor, Postgres) | 3 (Session 3 Airflow exercise) | three DAGs: training, production validation, scheduled monitoring |
-| FLAML AutoML | 2.8.0 | 4 (Assignment 3) | searches LightGBM, XGBoost, L1 and L2 logistic regression per data version |
+| FLAML AutoML | 2.8.0 | 4 (Assignment 3) | searches L2 and L1 logistic regression and XGBoost per data version (LightGBM can be added) |
 | MLflow | 3.18.0 (tracking server, Postgres store) | 3 | experiment tracking, artifacts, model registry |
 | Delta Lake (`deltalake`) | 1.6.6 | 2 (Assignment 1) | data versions of the `urls` table and of the production batches |
 | Docker, FastAPI | python:3.12-slim, FastAPI 0.150.0 | 8 | the model service |
@@ -124,6 +124,21 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
   (phishing positive), and PR-AUC on the hard subgroup.
 - **Baselines** logged beside the AutoML trials: `majority_class` (predicts the training
   prior) and `url_format_rules` (logistic regression on the three format flags).
+- **Champion against the three-flag baseline.** On validation data the three-flag rule has no
+  false alarms, because every legitimate URL in this dataset has all three flags, while the
+  champion has some false alarms and catches more phishing URLs (the counts are in Results). So
+  what the champion adds is recall, not precision, and the rule's perfect precision is a property
+  of this dataset that real traffic would not share (see the EDA finding and data version 2).
+
+### AutoML search
+
+FLAML searches estimators and hyperparameters for each data version within a time budget of
+600 seconds and 4 threads (`AUTOML_TIME_BUDGET_S`, `AUTOML_N_JOBS`). The estimators are L2 and L1
+logistic regression and XGBoost (`AUTOML_ESTIMATORS`); FLAML runs the first one listed, `lrl2`,
+first and then decides itself how many trials each estimator gets. The Trials column of the
+model comparison table in Results shows how many each got in the reported run. LightGBM works
+too, but it is not in the default list: in an earlier run one LightGBM trial took about 8 minutes
+on the 100,000 sparse columns, most of the budget.
 
 ### Data versions
 
@@ -273,7 +288,7 @@ version, estimator, threshold, validation scores, settings hash and git commit.
 
 `.github/workflows/mlops-pipeline.yml` has two jobs that matter:
 
-- **checks** (about 10 minutes): installs the pinned packages and runs `pip check`, the
+- **checks** (about 3 minutes): installs the pinned packages and runs `pip check`, the
   docstring and test-isolation checks, the unit tests, a smoke test that runs the real FLAML
   call and an MLflow round trip on 600 synthetic URLs, the API contract tests, a parse of the
   three DAGs with Airflow 3.4.0 itself, and `docker compose config`.

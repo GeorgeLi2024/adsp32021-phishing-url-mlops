@@ -10,6 +10,7 @@ from PIL import Image
 
 METRICS = {"average_precision": 0.9991, "roc_auc": 0.9989, "precision": 0.9914, "recall": 0.9964,
            "false_positive_rate": 0.0056, "f1": 0.9939, "tp": 13148, "fp": 114, "tn": 20153, "fn": 47}
+BASELINES = {"url_format_rules": {**METRICS, "precision": 1.0, "recall": 0.9874, "fp": 0, "tp": 13000, "average_precision": 0.9924}}
 BATCHES = ["clean_test", "random_values", "swapped_columns", "schema_change", "attacker_adaptation"]
 IMAGES = ["figures/eda_format_flags.png", "figures/validation_confusion_matrix.png", "figures/test_confusion_matrix.png",
           "figures/automl_trials.png", "screenshots/airflow_training_graph.png", "screenshots/mlflow_automl_runs.png",
@@ -28,7 +29,7 @@ def make_reports(root: Path) -> Path:
     """Create root/reports with every file the slide builder and the README updater read."""
     reports = root / "reports"
     summary = {"estimator": "lgbm", "validation": METRICS, "automl_trials": 40, "automl_time_budget_s": 600,
-               "automl_search_seconds": 612.0, "format_flag_subgroup": {"average_precision": 0.7}}
+               "automl_search_seconds": 612.0, "format_flag_subgroup": {"average_precision": 0.7}, "baselines": BASELINES}
     write(reports / "automl_summary.json", {
         "1": {**summary, "data_version_name": "raw URL text"},
         "2": {**summary, "data_version_name": "scheme and www removed", "estimator": "xgboost"}})
@@ -37,7 +38,10 @@ def make_reports(root: Path) -> Path:
         "registered": {"name": "phishing-url-classifier", "alias": "champion", "versions": [
             {"registry_version": 1, "semver": "1.0.0", "data_version": 1, "estimator": "lgbm", "val_average_precision": 0.998},
             {"registry_version": 2, "semver": "1.1.0", "data_version": 2, "estimator": "xgboost", "val_average_precision": 0.999}]},
-        "selection": {"validation": METRICS, "threshold": 0.05, "format_flag_subgroup": {"average_precision": 0.7}}})
+        "selection": {"validation": METRICS, "threshold": 0.05, "format_flag_subgroup": {"average_precision": 0.7},
+                      "baselines": BASELINES},
+        "comparison": [{"data_version": 1, "candidate": "automl_lgbm", "kind": "automl_best_trial", "trials": 40.0},
+                       {"data_version": 2, "candidate": "automl_xgboost", "kind": "automl_best_trial", "trials": 40.0}]})
     cleaning = {"raw_rows": 1000, "duplicate_rows_removed": 5, "over_length_rows_removed": 1, "prepared_rows": 994, "groups": 800,
                 "rows_per_split": {"train": 700, "validation": 150, "test": 144}, "groups_in_more_than_one_split": 0,
                 "urls_with_conflicting_labels": 0}

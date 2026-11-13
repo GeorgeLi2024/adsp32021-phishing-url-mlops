@@ -11,7 +11,7 @@ run() {
     printf '\n' >> "$out"
 }
 : > "$out"
-run docker compose --profile serve ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+run docker compose --profile serve ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}"
 run curl -s http://localhost:8000/health
 run curl -s -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
     -d '{"urls": ["https://www.wikipedia.org", "http://paypal.com.account-verify.example.ru/login.php"]}'
