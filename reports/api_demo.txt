@@ -1,14 +1,14 @@
 $ docker compose --profile serve ps --format table {{.Service}}\t{{.Image}}\t{{.Status}}
 SERVICE                 IMAGE                      STATUS
-airflow-apiserver       phishing-airflow:local     Up 32 minutes (healthy)
-airflow-dag-processor   phishing-airflow:local     Up 32 minutes
-airflow-scheduler       phishing-airflow:local     Up 32 minutes
-api                     phishing-url-api:1.0.0     Up 8 seconds (healthy)
-evidently-ui            phishing-evidently:local   Up 8 seconds (health: starting)
-mlflow                  phishing-mlflow:local      Up 32 minutes (healthy)
-postgres                postgres:16                Up 33 minutes (healthy)
+airflow-apiserver       phishing-airflow:local     Up 40 minutes (healthy)
+airflow-dag-processor   phishing-airflow:local     Up 40 minutes
+airflow-scheduler       phishing-airflow:local     Up 40 minutes
+api                     phishing-url-api:1.0.0     Up 11 seconds (healthy)
+evidently-ui            phishing-evidently:local   Up 11 seconds (healthy)
+mlflow                  phishing-mlflow:local      Up 40 minutes (healthy)
+postgres                postgres:16                Up 40 minutes (healthy)
 
 $ curl -s http://localhost:8000/health
-{"status":"ok","registered_model":"phishing-url-classifier","registry_version":1,"alias":"champion","semver":"1.0.0","candidate":"lrl2","data_version":1,"threshold":0.020325876772403717}
+{"status":"ok","registered_model":"phishing-url-classifier","registry_version":1,"alias":"champion","semver":"1.0.0","candidate":"lrl2","data_version":1,"threshold":0.0176295917481184}
 $ curl -s -X POST http://localhost:8000/predict -H Content-Type: application/json -d {"urls": ["https://www.wikipedia.org", "http://paypal.com.account-verify.example.ru/login.php"]}
-{"model":"phishing-url-classifier","model_semver":"1.0.0","threshold":0.020325876772403717,"predictions":[{"url":"https://www.wikipedia.org","phishing_probability":6.128367147084646e-9,"is_phishing":false,"error":null},{"url":"http://paypal.com.account-verify.example.ru/login.php","phishing_probability":1.0,"is_phishing":true,"error":null}]}
+{"model":"phishing-url-classifier","model_semver":"1.0.0","threshold":0.0176295917481184,"predictions":[{"url":"https://www.wikipedia.org","phishing_probability":2.999508419421204e-10,"is_phishing":false,"error":null},{"url":"http://paypal.com.account-verify.example.ru/login.php","phishing_probability":1.0,"is_phishing":true,"error":null}]}

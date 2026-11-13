@@ -1,12 +1,12 @@
-run ca65ee3eae974850931f5abffdaef6b7 (automl-best)
+run 3f67fa007f7245d59d74ec1ef61082ad (automl-best)
   comparison/comparison_v2.csv
   figures/validation_confusion_matrix_v2.png
   monitoring/reference_v2.parquet
-run fec44978106e43b597434e246da399bc (automl-best)
+run 8589c38635434e3a9f489ec39d0b180a (automl-best)
   comparison/comparison_v1.csv
   figures/validation_confusion_matrix_v1.png
   monitoring/reference_v1.parquet
-logged model m-87022e424d2d4d35bddf0f9083c32e8d (model, run ca65ee3eae974850931f5abffdaef6b7)
+logged model m-1d8f3fb9774e41ef837d2e5861ba1d1d (model, run 3f67fa007f7245d59d74ec1ef61082ad)
   MLmodel
   conda.yaml
   input_example.json
@@ -14,7 +14,7 @@ logged model m-87022e424d2d4d35bddf0f9083c32e8d (model, run ca65ee3eae974850931f
   python_env.yaml
   requirements.txt
   serving_input_example.json
-logged model m-e2ef266f405a4e56a42985e206fcc545 (model, run fec44978106e43b597434e246da399bc)
+logged model m-35705ac6480b4509adb09da87101cdf0 (model, run 8589c38635434e3a9f489ec39d0b180a)
   MLmodel
   conda.yaml
   input_example.json
