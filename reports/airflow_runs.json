@@ -1,20 +1,20 @@
 [
   {
     "dag_id": "phishing_training",
-    "run_id": "phishing_training__20261112T230348",
+    "run_id": "phishing_training__20261113T024631",
     "state": "success",
-    "finished": "2026-11-12T23:30:51+00:00"
+    "finished": "2026-11-13T03:16:43+00:00"
   },
   {
     "dag_id": "phishing_monitoring",
-    "run_id": "scheduled__2026-11-12T23:30:00+00:00",
+    "run_id": "scheduled__2026-11-13T03:15:00+00:00",
     "state": "success",
-    "finished": "2026-11-12T23:33:42+00:00"
+    "finished": "2026-11-13T03:18:58+00:00"
   },
   {
     "dag_id": "phishing_production_validation",
-    "run_id": "phishing_production_validation__20261112T233348",
+    "run_id": "phishing_production_validation__20261113T031904",
     "state": "success",
-    "finished": "2026-11-12T23:38:32+00:00"
+    "finished": "2026-11-13T03:23:29+00:00"
   }
 ]

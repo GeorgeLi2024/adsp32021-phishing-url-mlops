@@ -12,18 +12,18 @@
         "data_version_name": "scheme and www removed",
         "feature_version": "char-tfidf-3to5-100k",
         "estimator": "lrl2",
-        "threshold": "0.809983",
-        "val_average_precision": "0.9280",
-        "val_recall_at_99_precision": "0.6448",
-        "settings_hash": "a820dae78dff",
-        "git_sha": "474b7c0317abc67a547852fc705834ea89c01ba6",
-        "mlflow_run_id": "8d6898f72cdd43c3a5e4b379fb173196",
+        "threshold": "0.7697760462760925",
+        "val_average_precision": "0.9285",
+        "val_recall_at_99_precision": "0.6473",
+        "settings_hash": "1a67f4580f43",
+        "git_sha": "8d5606f207f8af6dc6e504c500d81ee9e07a2738",
+        "mlflow_run_id": "ca65ee3eae974850931f5abffdaef6b7",
         "input_schema": "list of raw URL strings"
       },
-      "description": "v1.1.0: lrl2 (FLAML AutoML) on data version 2 (scheme and www removed); flags phishing at score >= 0.8100 (validation precision >= 0.99).",
+      "description": "v1.1.0: lrl2 (FLAML AutoML) on data version 2 (scheme and www removed); flags phishing at score >= 0.7698 (validation precision >= 0.99).",
       "aliases": [],
-      "run_id": "8d6898f72cdd43c3a5e4b379fb173196",
-      "source": "models:/m-130f8fd9339640d4ba1c9940851a1216"
+      "run_id": "ca65ee3eae974850931f5abffdaef6b7",
+      "source": "models:/m-87022e424d2d4d35bddf0f9083c32e8d"
     },
     {
       "registry_version": 1,
@@ -33,20 +33,20 @@
         "data_version_name": "raw URL text",
         "feature_version": "char-tfidf-3to5-100k",
         "estimator": "lrl2",
-        "threshold": "0.057260",
-        "val_average_precision": "0.9987",
-        "val_recall_at_99_precision": "0.9954",
-        "settings_hash": "80a4e49283b8",
-        "git_sha": "474b7c0317abc67a547852fc705834ea89c01ba6",
-        "mlflow_run_id": "b8347ac8581d45888b11db771dc5e588",
+        "threshold": "0.020325876772403717",
+        "val_average_precision": "0.9988",
+        "val_recall_at_99_precision": "0.9955",
+        "settings_hash": "40e9350e82ab",
+        "git_sha": "8d5606f207f8af6dc6e504c500d81ee9e07a2738",
+        "mlflow_run_id": "fec44978106e43b597434e246da399bc",
         "input_schema": "list of raw URL strings"
       },
-      "description": "v1.0.0: lrl2 (FLAML AutoML) on data version 1 (raw URL text); flags phishing at score >= 0.0573 (validation precision >= 0.99).",
+      "description": "v1.0.0: lrl2 (FLAML AutoML) on data version 1 (raw URL text); flags phishing at score >= 0.0203 (validation precision >= 0.99).",
       "aliases": [
         "champion"
       ],
-      "run_id": "b8347ac8581d45888b11db771dc5e588",
-      "source": "models:/m-d2d0dc30dc63414da818a40da5d12b1f"
+      "run_id": "fec44978106e43b597434e246da399bc",
+      "source": "models:/m-e2ef266f405a4e56a42985e206fcc545"
     }
   ]
 }

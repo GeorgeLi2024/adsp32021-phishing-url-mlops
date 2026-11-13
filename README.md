@@ -20,7 +20,7 @@ the whole lifecycle, and all of it runs from one `docker-compose.yml` and one sc
 5. **GitHub Actions** runs the same script on a clean machine and keeps the results.
 
 <!-- generated:headline start -->
-The champion model is registry version 1 (v1.0.0, lrl2 on data version 1). Scored through the deployed container, the held-out test set (33,462 URLs from websites not seen in training) gets PR-AUC 0.9990, precision 99.10% and recall 99.62% at the threshold chosen on validation data. The monitoring raised 0 alerts on the clean test batch and 35 on the four corrupted batches, each of which raised at least one. Numbers from https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/runs/43323792260.
+The champion model is registry version 1 (v1.0.0, lrl2 on data version 1). Scored through the deployed container, the held-out test set (33,462 URLs from websites not seen in training) gets PR-AUC 0.9991, precision 99.04% and recall 99.67% at the threshold chosen on validation data. The monitoring raised 0 alerts on the clean test batch and 35 on the four corrupted batches, each of which raised at least one. Numbers from https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/runs/43353305939.
 <!-- generated:headline end -->
 
 Details are in [Results](#results). Where each piece of evidence lives is in
@@ -195,7 +195,7 @@ generated file with `./scripts/clean.sh`.
 | Step | Command it runs | Expected result | Time (4 cores) |
 |---|---|---|---|
 | 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 6 to 9 min cold, 2 min warm |
-| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 25 to 30 min |
+| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 25 to 35 min |
 | 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | 2 to 3 min |
 | 4 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt` | 1 min |
 | 5 | unpause `phishing_monitoring`, wait for a scheduled run | a green scheduled run before any batch exists | 0 to 5 min |
@@ -361,8 +361,10 @@ All numbers below are written from the files in `reports/` by `tools/update_read
 
 | Data version | Winner | Trials | Search time | PR-AUC | ROC-AUC | Recall at precision >= 99% | PR-AUC, URLs with all 3 flags |
 |---|---|---|---|---|---|---|---|
-| 1: raw URL text | lrl2 | 8 | 638 s | 0.9987 | 0.9985 | 99.54% | 0.646 |
-| 2: scheme and www removed | lrl2 | 7 | 811 s | 0.9280 | 0.9308 | 64.48% | 0.464 |
+| 1: raw URL text | lrl2 | 91 | 599 s (budget 600 s) | 0.9988 | 0.9986 | 99.55% | 0.656 |
+| 2: scheme and www removed | lrl2 | 28 | 1070 s (budget 600 s) | 0.9285 | 0.9316 | 64.73% | 0.446 |
+
+**Champion against the three-flag rule** (validation split): the rule has 0 false alarms and recall 98.74% (PR-AUC 0.9924); the champion has 133 false alarms and recall 99.55% (PR-AUC 0.9988). It catches 108 more phishing URLs and raises 133 more false alarms.
 
 **Model comparison** (`reports/model_comparison.csv`; AutoML rows are the best trial of each estimator):
 
@@ -370,25 +372,25 @@ All numbers below are written from the files in `reports/` by `tools/update_read
 |---|---|---|---|---|
 | 1 | majority_class | baseline | 0.3952 | - |
 | 1 | url_format_rules | baseline | 0.9924 | - |
-| 1 | automl_lgbm | automl_best_trial | 0.9891 | 1 |
-| 1 | automl_lrl2 | automl_best_trial | 0.9987 | 3 |
-| 1 | automl_xgboost | automl_best_trial | 0.9959 | 4 |
+| 1 | automl_lrl1 | automl_best_trial | 0.9987 | 4 |
+| 1 | automl_lrl2 | automl_best_trial | 0.9988 | 81 |
+| 1 | automl_xgboost | automl_best_trial | 0.9965 | 6 |
 | 2 | majority_class | baseline | 0.3952 | - |
 | 2 | url_format_rules | baseline | 0.9924 | - |
-| 2 | automl_lgbm | automl_best_trial | 0.5638 | 1 |
-| 2 | automl_lrl2 | automl_best_trial | 0.9280 | 2 |
-| 2 | automl_xgboost | automl_best_trial | 0.8160 | 4 |
+| 2 | automl_lrl1 | automl_best_trial | 0.9262 | 2 |
+| 2 | automl_lrl2 | automl_best_trial | 0.9285 | 21 |
+| 2 | automl_xgboost | automl_best_trial | 0.8160 | 5 |
 
-**Baseline validation through the API** (`reports/production_validation.json`, threshold 0.0573):
+**Baseline validation through the API** (`reports/production_validation.json`, threshold 0.0203):
 
 | Metric | Validation | Test, through the API |
 |---|---|---|
-| PR-AUC | 0.9987 | 0.9990 |
-| ROC-AUC | 0.9985 | 0.9989 |
-| Precision | 99.05% | 99.10% |
-| Recall | 99.53% | 99.62% |
-| False-positive rate | 0.62% | 0.59% |
-| Confusion matrix (TN, FP, FN, TP) | 20,267, 127, 62, 13,266 | 20,147, 120, 50, 13,145 |
+| PR-AUC | 0.9988 | 0.9991 |
+| ROC-AUC | 0.9986 | 0.9990 |
+| Precision | 99.01% | 99.04% |
+| Recall | 99.55% | 99.67% |
+| False-positive rate | 0.65% | 0.63% |
+| Confusion matrix (TN, FP, FN, TP) | 20,261, 133, 60, 13,268 | 20,139, 128, 44, 13,151 |
 
 The API's scores equal the registered model's scores computed offline (largest difference 0.0e+00, same flag on 33,462 of 33,462 URLs).
 
@@ -396,11 +398,11 @@ The API's scores equal the registered model's scores computed offline (largest d
 
 | Batch | Inputs | Rejected | Drifted columns | Score drift | Precision | Recall | Alerts |
 |---|---|---|---|---|---|---|---|
-| clean_test | 33,462 | 0.00% | 0 of 11 | 0.002 | 99.10% | 99.62% | 0 |
-| random_values | 33,462 | 15.46% | 10 of 11 | 0.217 | - | - | 12 |
-| swapped_columns | 33,462 | 0.00% | 10 of 11 | 1.245 | - | - | 11 |
+| clean_test | 33,462 | 0.00% | 0 of 11 | 0.002 | 99.04% | 99.67% | 0 |
+| random_values | 33,462 | 15.46% | 10 of 11 | 0.216 | - | - | 12 |
+| swapped_columns | 33,462 | 0.00% | 10 of 11 | 1.243 | - | - | 11 |
 | schema_change | 33,462 | 100.00% | - | - | - | - | 1 |
-| attacker_adaptation | 31,447 | 0.00% | 9 of 11 | 0.642 | 97.57% | 43.11% | 11 |
+| attacker_adaptation | 31,447 | 0.00% | 9 of 11 | 0.664 | 96.60% | 32.48% | 11 |
 <!-- generated:results end -->
 
 ## Reproducibility and limits
