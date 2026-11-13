@@ -20,7 +20,7 @@ the whole lifecycle, and all of it runs from one `docker-compose.yml` and one sc
 5. **GitHub Actions** runs the same script on a clean machine and keeps the results.
 
 <!-- generated:headline start -->
-The headline numbers are written here by `tools/update_readme.py` from the files of a pipeline run in `reports/`.
+The champion model is registry version 1 (v1.0.0, lrl2 on data version 1). Scored through the deployed container, the held-out test set (33,462 URLs from websites not seen in training) gets PR-AUC 0.9990, precision 99.10% and recall 99.62% at the threshold chosen on validation data. The monitoring raised 0 alerts on the clean test batch and 35 on the four corrupted batches, each of which raised at least one. Numbers from https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/runs/43323792260.
 <!-- generated:headline end -->
 
 Details are in [Results](#results). Where each piece of evidence lives is in
@@ -338,7 +338,52 @@ reports/                     outputs of the committed CI run
 All numbers below are written from the files in `reports/` by `tools/update_readme.py`.
 
 <!-- generated:results start -->
-The result tables are written here by `tools/update_readme.py` from the files of a pipeline run in `reports/`.
+**Data preparation** (`reports/data_preparation.json`): 235,795 source rows; 425 exact duplicate URLs and 8 URLs over 2,048 characters removed; 235,362 rows in 197,706 website groups; train / validation / test = 168,178 / 33,722 / 33,462 rows; 0 groups in more than one split.
+
+**AutoML per data version** (`reports/automl_summary.json`, MLflow experiment `phishing-url-detection`):
+
+| Data version | Winner | Trials | Search time | PR-AUC | ROC-AUC | Recall at precision >= 99% | PR-AUC, URLs with all 3 flags |
+|---|---|---|---|---|---|---|---|
+| 1: raw URL text | lrl2 | 8 | 638 s | 0.9987 | 0.9985 | 99.54% | 0.646 |
+| 2: scheme and www removed | lrl2 | 7 | 811 s | 0.9280 | 0.9308 | 64.48% | 0.464 |
+
+**Model comparison** (`reports/model_comparison.csv`; AutoML rows are the best trial of each estimator):
+
+| Data version | Candidate | Kind | Validation PR-AUC | Trials |
+|---|---|---|---|---|
+| 1 | majority_class | baseline | 0.3952 | - |
+| 1 | url_format_rules | baseline | 0.9924 | - |
+| 1 | automl_lgbm | automl_best_trial | 0.9891 | 1 |
+| 1 | automl_lrl2 | automl_best_trial | 0.9987 | 3 |
+| 1 | automl_xgboost | automl_best_trial | 0.9959 | 4 |
+| 2 | majority_class | baseline | 0.3952 | - |
+| 2 | url_format_rules | baseline | 0.9924 | - |
+| 2 | automl_lgbm | automl_best_trial | 0.5638 | 1 |
+| 2 | automl_lrl2 | automl_best_trial | 0.9280 | 2 |
+| 2 | automl_xgboost | automl_best_trial | 0.8160 | 4 |
+
+**Baseline validation through the API** (`reports/production_validation.json`, threshold 0.0573):
+
+| Metric | Validation | Test, through the API |
+|---|---|---|
+| PR-AUC | 0.9987 | 0.9990 |
+| ROC-AUC | 0.9985 | 0.9989 |
+| Precision | 99.05% | 99.10% |
+| Recall | 99.53% | 99.62% |
+| False-positive rate | 0.62% | 0.59% |
+| Confusion matrix (TN, FP, FN, TP) | 20,267, 127, 62, 13,266 | 20,147, 120, 50, 13,145 |
+
+The API's scores equal the registered model's scores computed offline (largest difference 0.0e+00, same flag on 33,462 of 33,462 URLs).
+
+**Monitoring** (`reports/monitoring/monitoring_summary.csv` and `alerts.json`):
+
+| Batch | Inputs | Rejected | Drifted columns | Score drift | Precision | Recall | Alerts |
+|---|---|---|---|---|---|---|---|
+| clean_test | 33,462 | 0.00% | 0 of 11 | 0.002 | 99.10% | 99.62% | 0 |
+| random_values | 33,462 | 15.46% | 10 of 11 | 0.217 | - | - | 12 |
+| swapped_columns | 33,462 | 0.00% | 10 of 11 | 1.245 | - | - | 11 |
+| schema_change | 33,462 | 100.00% | - | - | - | - | 1 |
+| attacker_adaptation | 31,447 | 0.00% | 9 of 11 | 0.642 | 97.57% | 43.11% | 11 |
 <!-- generated:results end -->
 
 ## Reproducibility and limits

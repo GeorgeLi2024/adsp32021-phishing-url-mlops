@@ -1,0 +1,24 @@
+run 8d6898f72cdd43c3a5e4b379fb173196 (automl-best)
+  comparison/comparison_v2.csv
+  figures/validation_confusion_matrix_v2.png
+  monitoring/reference_v2.parquet
+run b8347ac8581d45888b11db771dc5e588 (automl-best)
+  comparison/comparison_v1.csv
+  figures/validation_confusion_matrix_v1.png
+  monitoring/reference_v1.parquet
+logged model m-130f8fd9339640d4ba1c9940851a1216 (model, run 8d6898f72cdd43c3a5e4b379fb173196)
+  MLmodel
+  conda.yaml
+  input_example.json
+  model.pkl
+  python_env.yaml
+  requirements.txt
+  serving_input_example.json
+logged model m-d2d0dc30dc63414da818a40da5d12b1f (model, run b8347ac8581d45888b11db771dc5e588)
+  MLmodel
+  conda.yaml
+  input_example.json
+  model.pkl
+  python_env.yaml
+  requirements.txt
+  serving_input_example.json

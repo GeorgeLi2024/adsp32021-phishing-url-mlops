@@ -1,0 +1,14 @@
+$ docker compose --profile serve ps --format table {{.Service}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}
+SERVICE                 IMAGE                      STATUS                            PORTS
+airflow-apiserver       phishing-airflow:local     Up 30 minutes (healthy)           0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+airflow-dag-processor   phishing-airflow:local     Up 30 minutes                     8080/tcp
+airflow-scheduler       phishing-airflow:local     Up 30 minutes                     8080/tcp
+api                     phishing-url-api:1.0.0     Up 8 seconds (healthy)            0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+evidently-ui            phishing-evidently:local   Up 8 seconds (health: starting)   0.0.0.0:8001->8001/tcp, [::]:8001->8001/tcp
+mlflow                  phishing-mlflow:local      Up 30 minutes (healthy)           0.0.0.0:5001->5000/tcp, [::]:5001->5000/tcp
+postgres                postgres:16                Up 30 minutes (healthy)           5432/tcp
+
+$ curl -s http://localhost:8000/health
+{"status":"ok","registered_model":"phishing-url-classifier","registry_version":1,"alias":"champion","semver":"1.0.0","candidate":"lrl2","data_version":1,"threshold":0.05726}
+$ curl -s -X POST http://localhost:8000/predict -H Content-Type: application/json -d {"urls": ["https://www.wikipedia.org", "http://paypal.com.account-verify.example.ru/login.php"]}
+{"model":"phishing-url-classifier","model_semver":"1.0.0","threshold":0.05726,"predictions":[{"url":"https://www.wikipedia.org","phishing_probability":0.00014946282317396253,"is_phishing":false,"error":null},{"url":"http://paypal.com.account-verify.example.ru/login.php","phishing_probability":0.9999998807907104,"is_phishing":true,"error":null}]}
