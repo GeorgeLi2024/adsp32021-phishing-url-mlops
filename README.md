@@ -135,8 +135,10 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
 FLAML searches estimators and hyperparameters for each data version within a time budget of
 600 seconds and 4 threads (`AUTOML_TIME_BUDGET_S`, `AUTOML_N_JOBS`). The estimators are L2 and L1
 logistic regression and XGBoost (`AUTOML_ESTIMATORS`); FLAML runs the first one listed, `lrl2`,
-first and then decides itself how many trials each estimator gets. The Trials column of the
-model comparison table in Results shows how many each got in the reported run. LightGBM works
+first and then decides itself how many trials each estimator gets. Every trial is logged and
+tracked in MLflow, and the Trials column of the model comparison table in Results shows how many
+each estimator got in the reported run. FLAML does not interrupt a trial that has started, so a
+search can end after its budget; the Search time column is the real time. LightGBM works
 too, but it is not in the default list: in an earlier run one LightGBM trial took about 8 minutes
 on the 100,000 sparse columns, most of the budget.
 

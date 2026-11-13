@@ -1,11 +1,12 @@
 """Reading the trials of a FLAML search back from its training log.
 
-FLAML writes one JSON line per trial (estimator, hyperparameters, validation loss, time)
-and a few checkpoint lines that only name the best record. The AutoML step logs every
-trial to MLflow from these records after the search.
+FLAML writes one JSON line per trial (estimator, hyperparameters, validation loss, time;
+every trial, because `log_type` is "all") and a few checkpoint lines that only name the best
+record. The AutoML step logs every trial to MLflow from these records after the search.
 """
 
 import json
+import math
 from pathlib import Path
 
 
@@ -24,6 +25,8 @@ def read_flaml_log(path) -> list[dict]:
             continue
         record = json.loads(line)
         if "learner" not in record:      # checkpoint lines only name the best record
+            continue
+        if not math.isfinite(float(record["validation_loss"])):    # a failed trial is logged with an infinite loss
             continue
         trials.append({"record_id": int(record["record_id"]), "learner": record["learner"],
                        "val_average_precision": 1.0 - float(record["validation_loss"]),

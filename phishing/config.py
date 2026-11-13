@@ -96,6 +96,7 @@ AUTOML_FIXED = {
     "metric": "ap",              # FLAML's built-in average precision (PR-AUC)
     "eval_method": "holdout",    # the validation split is passed in; no cross-validation
     "sample": False,             # every trial trains on all training rows
+    "log_type": "all",           # log every trial; FLAML's default logs only trials that beat the best so far
     "retrain_full": False,       # keep the model that was evaluated; nothing is refit on validation
     "ensemble": False,
     "seed": SEED,
