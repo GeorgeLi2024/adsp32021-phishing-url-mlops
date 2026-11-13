@@ -23,14 +23,14 @@ def repo(tmp_path):
 
 
 def test_deck_has_the_18_slides_a_link_and_matching_properties(repo, tmp_path):
-    """18 slides, a clickable repository link on the first and last, real app.xml values, no em dash."""
+    """18 slides, a clickable repository link on the last, real app.xml values, no em dash."""
     out = tmp_path / "deck.pptx"
     assert build_slides.build(repo, out) == 18
     deck = Presentation(str(out))
     assert len(deck.slides) == 18
     links = [run.hyperlink.address for slide in deck.slides for shape in slide.shapes if shape.has_text_frame
              for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.hyperlink.address]
-    assert links.count(build_slides.REPO_URL) == 2
+    assert links.count(build_slides.REPO_URL) == 1
     with zipfile.ZipFile(out) as archive:
         app = archive.read("docProps/app.xml").decode()
     assert "<Slides>18</Slides>" in app and "Widescreen" in app and "<Words>0</Words>" not in app
@@ -81,10 +81,10 @@ def test_the_attacker_slide_reports_the_recall_alert_only_when_one_was_raised(re
     out = tmp_path / "deck.pptx"
     build_slides.build(repo, out)
     text = " ".join(shape.text_frame.text for slide in Presentation(str(out)).slides for shape in slide.shapes if shape.has_text_frame)
-    assert "Recall alerts: none raised" in text and "no recall test failed" in text
+    assert "The recall test passed on this batch, so it raises no alert." in text and "no recall test failed" in text
     alerts = repo / "reports" / "monitoring" / "alerts.json"
     found = json.loads(alerts.read_text()) + [{"batch": "attacker_adaptation", "check": "Recall metric: Greater or Equal 0.9", "description": "d"}]
     alerts.write_text(json.dumps(found))
     build_slides.build(repo, out)
     text = " ".join(shape.text_frame.text for slide in Presentation(str(out)).slides for shape in slide.shapes if shape.has_text_frame)
-    assert "Recall alerts: Recall metric" in text and "the recall test failed" in text
+    assert "The recall test failed on this batch, so it raises an alert." in text and "the recall test failed" in text
