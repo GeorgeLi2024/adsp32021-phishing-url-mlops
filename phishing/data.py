@@ -1,6 +1,6 @@
 """Data ingestion, versioning, cleaning and the train/validation/test split.
 
-Versioning follows the sequence the course TA asked for, with ONE table and ONE
+Versioning: clean base, change A, roll back, change B, with ONE table and ONE
 loader, `load_version(table, version)`:
 
     urls v0   the clean base: the source rows exactly as downloaded

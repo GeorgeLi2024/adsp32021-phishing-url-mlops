@@ -45,7 +45,7 @@ from phishing.trials import best_trial, read_flaml_log
 
 
 # =============================================================================
-# 1. Configuration identity (TA, Assignment 3: keep feature versions and
+# 1. Configuration identity (keep feature versions and
 #    experiment configurations clearly identified)
 # =============================================================================
 

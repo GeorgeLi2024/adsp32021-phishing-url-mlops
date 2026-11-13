@@ -19,6 +19,6 @@ def test_only_validation_names_the_test_split():
 
 
 def test_every_function_has_a_docstring():
-    """Fully commented source code: zero definitions without a docstring."""
+    """Every module, class and function has a docstring."""
     result = run_tool("check_docstrings.py")
     assert result.returncode == 0, result.stderr

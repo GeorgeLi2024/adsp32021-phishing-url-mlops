@@ -109,8 +109,8 @@ def test_workflow_has_the_designed_jobs_and_limits():
     """checks then pipeline, every job has a timeout, the pipeline runs run_all.sh and always uploads its evidence."""
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "mlops-pipeline.yml").read_text())
     jobs = workflow["jobs"]
-    assert set(jobs) == {"checks", "pipeline", "pages"}
-    assert jobs["pipeline"]["needs"] == "checks" and jobs["pages"]["needs"] == "pipeline"
+    assert set(jobs) == {"checks", "pipeline"}
+    assert jobs["pipeline"]["needs"] == "checks"
     assert all("timeout-minutes" in job for job in jobs.values())
     steps_by_run = [step.get("run", "") for step in jobs["pipeline"]["steps"]]
     assert "./scripts/run_all.sh" in steps_by_run

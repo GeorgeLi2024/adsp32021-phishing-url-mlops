@@ -9,10 +9,9 @@ typed by hand, so the deck always matches the run it was built from. If a report
 slide needs is missing, the script lists everything missing and stops. If only a
 screenshot is missing (they depend on web pages rendering), the deck is still built with a
 labelled placeholder where the picture belongs and the script then exits with an error
-naming the pictures, so one slow page never costs a whole pipeline rerun. The 18 slides follow the seven required points of the
-assignment: repository link, problem and EDA, evaluation metric, system architecture,
-experiment tracking, deployment and monitoring, drift analysis (and individual
-contribution).
+naming the pictures, so one slow page never costs a whole pipeline rerun. The 18 slides cover the repository link, problem and EDA, evaluation metric, system
+architecture, experiment tracking, deployment and monitoring, drift analysis and
+individual contribution.
 
 Needs python-pptx and Pillow. Runs in the CI job after the screenshots are captured.
 """
@@ -325,10 +324,9 @@ def slide_title(deck, run):
     deck.text_box(slide, Inches(0.9), Inches(3.0), Inches(11.5), Inches(0.8),
                   ["An automated MLOps pipeline: Airflow, FLAML AutoML, MLflow, Docker + FastAPI, Evidently"],
                   size=22, color=PALE)
-    box = deck.text_box(slide, Inches(0.9), Inches(4.3), Inches(11.5), Inches(1.4),
-                        ["George Li", "ADSP 32021 MLOps and Inference Engineering, Final Project", REPO_URL],
-                        size=18, color=RGBColor(0xE2, 0xE8, 0xF0))
-    box.text_frame.paragraphs[2].runs[0].hyperlink.address = REPO_URL
+    deck.text_box(slide, Inches(0.9), Inches(4.3), Inches(11.5), Inches(1.4),
+                  ["George Li", "ADSP 32021 MLOps and Inference Engineering, Final Project", REPO_URL],
+                  size=18, color=RGBColor(0xE2, 0xE8, 0xF0))
 
 
 def slide_problem(deck, run):
@@ -437,12 +435,12 @@ def slide_architecture(deck, run):
     deck.text_box(slide, xs[2], mid - Inches(0.36), Inches(2.6), Inches(0.3), ["champion model"], size=12, color=BLUE,
                   bold=True, align=PP_ALIGN.CENTER)
     deck.text_box(slide, Inches(0.45), Inches(6.1), Inches(12.4), Inches(0.8), [
-        "GitHub Actions (week 1) runs scripts/run_all.sh, the same script and the same docker-compose.yml a grader "
-        "runs locally; the run's reports, screenshots, logs and this deck are its artifact."], size=13)
+        "GitHub Actions (week 1) runs scripts/run_all.sh, the same script and docker-compose.yml as on a "
+        "laptop; the run's reports, screenshots, logs and this deck are its artifact."], size=13)
 
 
 def slide_data_versions(deck, run):
-    """6. Data versions: the TA's sequence."""
+    """6. Data versions: clean base, change A, roll back, change B."""
     c1, c2 = run.preparation["cleaning_v1"], run.preparation["cleaning_v2"]
     a1, a2 = run.automl["1"], run.automl["2"]
     slide = deck.slide("Data versions: clean base, change A, roll back, change B",
@@ -672,7 +670,8 @@ def slide_concept_drift(deck, run):
         ("When labels arrive",),
         f"• Recall: {pct(test['recall'])} on the clean batch, {pct(attacker['recall'])} on this one.",
         f"• Precision: {pct(test['precision'])} on the clean batch, {pct(attacker['precision'])} on this one.",
-        ("Recall alerts: " + (", ".join(recall_alerts(run)) if recall_alerts(run) else "none raised"),)], size=14)
+        "• " + ("The recall test failed on this batch, so it raises an alert." if recall_alerts(run)
+                else "The recall test passed on this batch, so it raises no alert.")], size=14)
 
 
 def slide_reproducibility(deck, run):

@@ -1,6 +1,6 @@
 """Training DAG: from the raw archive to a registered, exported champion model.
 
-Order (the sequence the course TA asked for for data versioning: clean base, change A,
+Order (data versioning: clean base, change A,
 EDA, model, roll back, change B, EDA, model, results):
 
   ingest -> version_raw -> prepare_v1 -> eda_v1 -> automl_v1

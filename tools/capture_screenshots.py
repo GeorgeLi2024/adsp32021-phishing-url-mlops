@@ -145,6 +145,15 @@ def click_if_present(page, text: str) -> None:
         target.click()
 
 
+def show_tests(page, last_test: str | None) -> None:
+    """Open the Tests tab of an Evidently report and, when `last_test` is given, scroll
+    so that test is on screen (the recall test is the last row of a long list)."""
+    click_if_present(page, "Tests")
+    if last_test:
+        page.wait_for_timeout(1500)
+        page.get_by_text(last_test).first.scroll_into_view_if_needed()
+
+
 # =============================================================================
 # 3. The pictures
 # =============================================================================
@@ -226,7 +235,8 @@ def capture(shooter: Shooter) -> None:
                         ("attacker_adaptation", "evidently_tests_attacker")):
         if (reports / f"{batch}.html").exists():
             shooter.shot(name, (reports / f"{batch}.html").as_uri(), pause_ms=4000,
-                         actions=(lambda page: click_if_present(page, "Tests")) if "tests" in name else None)
+                         actions=(lambda page: show_tests(page, "Recall metric" if "attacker" in name else None))
+                         if "tests" in name else None)
 
 
 def main() -> int:

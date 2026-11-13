@@ -3,11 +3,9 @@
 #   checks    fast (about 3 minutes): unit tests, a tiny AutoML + MLflow smoke test, DAG
 #             parsing with Airflow, compose validation, docstring and test-isolation checks
 #   pipeline  slow (about 50 minutes): scripts/run_all.sh brings up docker-compose.yml and
-#             runs Airflow DAGs end to end; the same script a grader runs locally. Then
+#             runs Airflow DAGs end to end, the same script as on a laptop. Then
 #             screenshots of the web pages, the architecture image, logs and the slide deck.
 #             Everything is uploaded as the artifact evidence-<run number>.
-#   pages     optional: publishes the evidence as a static site (repository variable
-#             PUBLISH_PAGES = true, public repository, main branch)
 name: MLOps pipeline
 
 on:
@@ -171,10 +169,6 @@ jobs:
         if: always()
         run: python tools/build_slides.py . reports/ADSP-32021-Final-Project-George-Li.pptx
 
-      - name: Summary of the run
-        if: always()
-        run: python tools/job_summary.py >> "$GITHUB_STEP_SUMMARY" || true
-
       - name: Upload the evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -191,27 +185,3 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose --profile serve down -v || true
-
-  pages:
-    name: Publish the evidence site
-    needs: pipeline
-    if: github.ref == 'refs/heads/main' && vars.PUBLISH_PAGES == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: evidence-${{ github.run_number }}
-          path: site
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v5

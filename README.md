@@ -144,7 +144,7 @@ on the 100,000 sparse columns, most of the budget.
 
 ### Data versions
 
-The sequence the course TA asked for: load the data, register a clean base version, change
+The sequence: load the data, register a clean base version, change
 the data, EDA, model, roll back to the base, change the data differently, EDA, model,
 results. One Delta table (`urls`), one loader (`load_version`), one variable name.
 
@@ -175,10 +175,9 @@ cd adsp32021-phishing-url-mlops
 ```
 
 That is the whole pipeline, and it is exactly what the GitHub Actions workflow runs. It
-takes about 40 to 55 minutes on a 4-core machine (a quick functional check with
-`AUTOML_TIME_BUDGET_S=120 ./scripts/run_all.sh` takes about 20 minutes; the time budget
-and the CPU threads are in `.env`, created from `.env.example` on the first run). When it
-ends, the stack is still running:
+took 43 minutes on a GitHub-hosted runner with 2 cores, with the 600 second budget (the whole job, with screenshots and
+the deck, 47 minutes; the AutoML time budget and the CPU threads are in `.env`, created from
+`.env.example` on the first run). When it ends, the stack is still running:
 
 | What | Address |
 |---|---|
@@ -192,15 +191,15 @@ generated file with `./scripts/clean.sh`.
 
 ### What `run_all.sh` does, step by step, with expected output and time
 
-| Step | Command it runs | Expected result | Time (4 cores) |
+| Step | Command it runs | Expected result | Time on the 2-core runner |
 |---|---|---|---|
-| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 6 to 9 min cold, 2 min warm |
-| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 25 to 35 min |
-| 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | 2 to 3 min |
-| 4 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt` | 1 min |
-| 5 | unpause `phishing_monitoring`, wait for a scheduled run | a green scheduled run before any batch exists | 0 to 5 min |
-| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 4 to 6 min |
-| 7 | `tools/export_mlflow.py`, `pg_dump`, artifact tarball | `reports/mlflow_runs.csv`, `.runtime/export/*` | 1 min |
+| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 6 min |
+| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 30 min |
+| 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | steps 3 to 5 together: 2 min |
+| 4 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt` | (in the 2 min above) |
+| 5 | unpause `phishing_monitoring`, wait for a scheduled run | a green scheduled run before any batch exists | (in the 2 min above) |
+| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 4 min |
+| 7 | `tools/export_mlflow.py`, `pg_dump`, artifact tarball | `reports/mlflow_runs.csv`, `.runtime/export/*` | under 1 min |
 | 8 | `tools/check_alerts.py` | `PASS` on all five batches; exit status 0 | seconds |
 
 The Airflow tasks, in order:
@@ -288,7 +287,7 @@ version, estimator, threshold, validation scores, settings hash and git commit.
 
 ## The same run in CI
 
-`.github/workflows/mlops-pipeline.yml` has two jobs that matter:
+`.github/workflows/mlops-pipeline.yml` has two jobs:
 
 - **checks** (about 3 minutes): installs the pinned packages and runs `pip check`, the
   docstring and test-isolation checks, the unit tests, a smoke test that runs the real FLAML
@@ -315,7 +314,7 @@ Download an artifact with `gh run download <run id> -n evidence-<run number>`.
 | Monitoring dashboard | `screenshots/evidently_dashboard.png` |
 | Baseline validation | `reports/production_validation.json` (`api_vs_offline`, `validation_baseline`, `test`), `figures/test_confusion_matrix.png` |
 | Drift simulation and anomaly verification | `reports/monitoring/` (`monitoring_summary.csv`, `alerts.json`, `alert_check.txt`; the HTML report per batch is in the CI artifact only), `screenshots/airflow_monitoring_runs.png`, `evidently_drift_random_values.png`, `evidently_tests_attacker.png` |
-| Reproducibility | `logs/versions.txt` (image digests), `logs/pip-freeze-*.txt`, the workflow run |
+| Reproducibility | `logs/versions.txt` (image digests) and `logs/pip-freeze-*.txt` (both in the CI artifact), the workflow run |
 
 ## Repository
 

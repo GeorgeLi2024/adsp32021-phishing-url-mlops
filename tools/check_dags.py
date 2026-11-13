@@ -46,7 +46,7 @@ def main() -> None:
 
     training = bag.dags["phishing_training"]
     if [task.task_id for task in training.topological_sort()] != TRAINING:
-        fail("phishing_training tasks are not in the TA's data-versioning order")
+        fail("phishing_training tasks are not in the data-versioning order")
     if training.schedule is not None:
         fail("phishing_training must be triggered, not scheduled")
 

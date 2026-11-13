@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the whole pipeline: the same script runs in GitHub Actions and on a grader's machine.
+# Run the whole pipeline: the same script runs in GitHub Actions and on a laptop.
 #
 #   1. build the images and start Postgres, MLflow and Airflow
 #   2. run the training DAG (data versions, AutoML, registry, export of the champion)

@@ -50,7 +50,7 @@ RAW_URL_COLUMN, RAW_LABEL_COLUMN = "URL", "label"   # source label: 1 = legitima
 TARGET = "phishing"                                 # our target: 1 = phishing, 0 = legitimate
 
 # -----------------------------------------------------------------------------
-# 4. Data versions (TA sequence: clean base, change A, EDA, model, roll back,
+# 4. Data versions (clean base, change A, EDA, model, roll back,
 #    change B, EDA, model). All versions are versions of ONE Delta table, `urls`,
 #    read by ONE loader, data.load_version("urls", n).
 # -----------------------------------------------------------------------------
