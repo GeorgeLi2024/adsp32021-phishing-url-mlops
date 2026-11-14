@@ -133,7 +133,7 @@ class Deck:
         self.prs.slide_width, self.prs.slide_height = Inches(13.333), Inches(7.5)
         self.blank = self.prs.slide_layouts[6]
         self.words = 0
-        self.scratch = Path(tempfile.mkdtemp(prefix="deck-"))   # cropped copies of screenshots
+        self.scratch = Path(tempfile.mkdtemp(prefix="deck-"))   # pictures rearranged from screenshots
 
     def text_box(self, slide, left, top, width, height, paragraphs, size=16, color=GREY, bold=False,
                  align=PP_ALIGN.LEFT, font="Calibri", anchor=MSO_ANCHOR.TOP):
@@ -196,14 +196,33 @@ class Deck:
             shape.line.width = Pt(0.75)
         return shape
 
-    def crop(self, path, box_fractions, name):
-        """Crop (left, top, right, bottom) fractions of an image; the crop is saved in a scratch folder."""
+    def dashboard_panels(self, path, name):
+        """The five panels of the Evidently dashboard screenshot laid out in two rows instead of
+        three, so all of them fit a 16:9 slide at a readable size. The screenshot shows a 2 x 2
+        grid of half-width panels above one full-width panel (precision and recall); the boxes
+        below are fractions of that page. Row 1 of the result: rejected share, drifted columns,
+        score drift; row 2: format flags, then precision and recall."""
+        left, right = (0.0153, 0.4927), (0.5073, 0.9847)
+        rows = [(0.1717, 0.4320), (0.4447, 0.7045), (0.7172, 0.9775)]
+        boxes = [(left, rows[0]), (right, rows[0]), (left, rows[1]), (right, rows[1]), ((left[0], right[1]), rows[2])]
         with Image.open(path) as image:
             w, h = image.size
-            left, top, right, bottom = box_fractions
-            cropped = image.crop((int(left * w), int(top * h), int(right * w), int(bottom * h)))
+            panels = [image.convert("RGB").crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
+                      for (x0, x1), (y0, y1) in boxes]
+        gap = int((right[0] - left[1]) * w)   # the same white gap the page leaves between panels
+        layout = [panels[:3], panels[3:]]
+        width = max(sum(p.width for p in row) + gap * (len(row) - 1) for row in layout) + 2 * gap
+        height = sum(max(p.height for p in row) for row in layout) + 3 * gap
+        sheet = Image.new("RGB", (width, height), (255, 255, 255))
+        y = gap
+        for row in layout:
+            x = gap
+            for panel in row:
+                sheet.paste(panel, (x, y))
+                x += panel.width + gap
+            y += max(p.height for p in row) + gap
         target = self.scratch / name
-        cropped.save(target)
+        sheet.save(target)
         return target
 
     def caption(self, slide, left, top, width, text):
@@ -503,7 +522,8 @@ def slide_mlflow_runs(deck, run):
                       for c in run.training["comparison"] if c["kind"] == "automl_best_trial" and str(c["data_version"]) == v)
                       for v in ("1", "2"))
     deck.text_box(slide, Inches(8.4), Inches(5.35), Inches(4.5), Inches(1.5), [
-        f"• FLAML budget {run.automl['1']['automl_time_budget_s']} s per data version; the searches took {searches}.",
+        f"• FLAML budget {run.automl['1']['automl_time_budget_s']} s per data version; a trial that has started is "
+        f"not interrupted, so the searches took {searches}.",
         f"• Trials per estimator: {tried}.",
         "• Selection metric: validation PR-AUC; the test set is not used."], size=12)
 
@@ -578,15 +598,17 @@ def slide_dashboard(deck, run):
     """12. The Evidently dashboard."""
     slide = deck.slide("Monitoring dashboard (Evidently)", "One snapshot per production batch, compared with the validation baseline")
     shot = run.image("screenshots/evidently_dashboard.png")
-    top = deck.crop(shot, (0, 0, 1, 0.55), "dashboard_top.png") if shot.exists() else shot
-    deck.picture(slide, top, Inches(0.6), Inches(1.5), Inches(7.6), Inches(5.35))
-    deck.bullets(slide, Inches(8.4), Inches(1.5), Inches(4.5), Inches(5.3), [
-        ("Checks on every batch",),
-        "• Rejected inputs above 1%.",
-        "• Input drift: normed Wasserstein distance per URL feature at or above 0.1; half the columns drifting is an alert.",
-        "• Output drift: the phishing score, same test.",
-        "• Labelled batches: precision or recall more than 5 points below validation.",
-        "• Each failed check is an alert. Snapshots carry the real time of the run."], size=13)
+    width, height = Inches(12.1), Inches(4.6)
+    if shot.exists():
+        shot = deck.dashboard_panels(shot, "dashboard_panels.png")
+        with Image.open(shot) as image:
+            width = min(width, int(height * image.width / image.height))
+    deck.picture(slide, shot, int((deck.prs.slide_width - width) / 2), Inches(1.45), width, height)
+    deck.text_box(slide, Inches(0.6), Inches(6.12), Inches(12.1), Inches(0.85), [
+        "• Checks: rejected inputs above 1%; drift of each URL feature and of the score (normed Wasserstein "
+        "distance at or above 0.1); half or more of the 11 columns drifting.",
+        "• Labelled batches: precision or recall more than 5 points below validation. Each failed check is an alert; "
+        "snapshots carry the real run time."], size=12)
 
 
 def recall_alerts(run) -> list[str]:

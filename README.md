@@ -72,7 +72,7 @@ The same diagram is `docs/architecture.mmd`; the workflow renders it to
 | Docker, FastAPI | python:3.12-slim, FastAPI 0.150.0 | 8 | the model service |
 | Evidently | 0.7.23 | 8 (Assignment 4) | drift and performance checks, dashboard |
 | GitHub Actions | ubuntu-latest runner | 1 (CI/CD) | runs the whole pipeline on a clean machine |
-| scikit-learn, LightGBM, XGBoost | 1.9.1, 4.7.0, 2.1.4 | 4 | TF-IDF features and the estimators |
+| scikit-learn, LightGBM, XGBoost | 1.9.1, 4.7.0, 2.1.4 | 4 | TF-IDF features and the estimators FLAML can search |
 
 Airflow keeps its own pinned packages (Airflow's constraint file, for example pandas 3).
 The pipeline's packages (`requirements.txt`) are installed in a second Python environment
@@ -411,7 +411,9 @@ The API's scores equal the registered model's scores computed offline (largest d
 - The dataset is checked against its SHA-256; the split depends only on a hash of each
   website group and seed 2026; FLAML, the corruptions and the baselines use seed 2026.
   Rerunning gives the same data versions, splits, baselines and corruptions; the chosen model,
-  its threshold and the exact alert counts can differ a little.
+  its threshold and the exact alert counts can differ, the threshold most, because even a refit of
+  the same configuration on another machine gives slightly different weights. The numbers in
+  `reports/` and on the slides all come from one CI run.
 - **AutoML tolerance.** FLAML picks estimators partly by measured trial time, so a rerun on
   another machine can choose a slightly different configuration. AutoML metrics are
   comparable but not identical; the registered model, its exact configuration and the
