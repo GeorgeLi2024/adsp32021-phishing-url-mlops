@@ -1,0 +1,182 @@
+# The whole stack: Airflow (orchestration), MLflow (tracking + registry), the FastAPI model
+# service and the Evidently dashboard. The same file is used by the GitHub Actions workflow
+# and by anyone reproducing the project locally; scripts/run_all.sh drives it.
+#
+#   core services (always):  postgres, mlflow, airflow-init, airflow-apiserver,
+#                            airflow-scheduler, airflow-dag-processor
+#   profile "serve":         api, evidently-ui   (started after the training DAG has
+#                            exported the champion model)
+#
+# All generated files live under ./.runtime, bind-mounted into the containers. The
+# containers run as the invoking user (AIRFLOW_UID), so that folder stays owned by you.
+name: phishing-mlops
+
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: docker/airflow.Dockerfile
+  image: phishing-airflow:local
+  user: "${AIRFLOW_UID:-50000}:0"
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    # Demo stack on localhost: no login screen. This is Airflow's documented local-only setting.
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:airflow@postgres/airflow
+    # Every Airflow component must share these secrets, or tasks cannot call the API server.
+    AIRFLOW__API_AUTH__JWT_SECRET: phishing-mlops-local-jwt-secret
+    AIRFLOW__API__SECRET_KEY: phishing-mlops-local-secret-key
+    AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "15"
+    AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "15"
+    # Settings read by the pipeline code (phishing/config.py).
+    PHISHING_RUNTIME_DIR: /opt/project/.runtime
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    API_URL: http://api:8000
+    AUTOML_TIME_BUDGET_S: ${AUTOML_TIME_BUDGET_S:-600}
+    AUTOML_N_JOBS: ${AUTOML_N_JOBS:-4}
+    GIT_SHA: ${GIT_SHA:-unknown}
+    PYTHONUNBUFFERED: "1"
+    MPLCONFIGDIR: /tmp/matplotlib
+    HOME: /tmp
+    DO_NOT_TRACK: "1"
+  volumes:
+    - ./dags:/opt/airflow/dags:ro
+    - ./.runtime/airflow-logs:/opt/airflow/logs
+    - ./phishing:/opt/project/phishing:ro
+    - ./tests:/opt/project/tests:ro
+    - ./tools:/opt/project/tools:ro
+    - ./reports:/opt/project/reports
+    - ./serving:/opt/project/serving
+    - ./.runtime:/opt/project/.runtime
+  depends_on:
+    postgres:
+      condition: service_healthy
+    airflow-init:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      # -h localhost uses TCP, which the server only opens after its first-start init scripts
+      # have run; the default Unix socket already answers while they are still running.
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "airflow", "-d", "mlflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: docker/mlflow.Dockerfile
+    image: phishing-mlflow:local
+    user: "${AIRFLOW_UID:-50000}:0"
+    restart: on-failure
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=2
+      # The driver is named: SQLAlchemy 2.1 made psycopg 3 the default for postgresql://, and this image holds psycopg2.
+      - --backend-store-uri=postgresql+psycopg2://airflow:airflow@postgres:5432/mlflow
+      - --artifacts-destination=/mlartifacts
+      - --serve-artifacts
+    environment:
+      # MLflow 3 refuses requests whose Host header it does not know (DNS-rebinding guard):
+      # the other containers call it as mlflow:5000, a browser as localhost:<published port>.
+      MLFLOW_SERVER_ALLOWED_HOSTS: mlflow:5000,mlflow,localhost:${MLFLOW_PORT:-5001},localhost,127.0.0.1:${MLFLOW_PORT:-5001},127.0.0.1
+      HOME: /tmp
+    volumes:
+      - ./.runtime/mlartifacts:/mlartifacts
+    ports:
+      # Host port 5001: macOS 12 and later keep 5000 for the AirPlay Receiver.
+      - "${MLFLOW_PORT:-5001}:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  airflow-init:
+    <<: *airflow-common
+    command: ["db", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  airflow-apiserver:
+    <<: *airflow-common
+    command: ["api-server"]
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: ["scheduler"]
+    restart: on-failure
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: ["dag-processor"]
+    restart: on-failure
+
+  api:
+    profiles: ["serve"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: phishing-url-api:${API_IMAGE_TAG:-dev}
+    user: "${AIRFLOW_UID:-50000}:0"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./.runtime/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  evidently-ui:
+    profiles: ["serve"]
+    build:
+      context: .
+      dockerfile: docker/evidently.Dockerfile
+    image: phishing-evidently:local
+    user: "${AIRFLOW_UID:-50000}:0"
+    command: ["evidently", "ui", "--workspace", "/workspace", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      HOME: /tmp
+      DO_NOT_TRACK: "1"
+    volumes:
+      - ./.runtime/workspace:/workspace
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:

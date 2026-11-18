@@ -1,0 +1,248 @@
+{
+  "api_health": {
+    "status": "ok",
+    "registered_model": "phishing-url-classifier",
+    "registry_version": 1,
+    "alias": "champion",
+    "semver": "1.0.0",
+    "candidate": "lrl2",
+    "data_version": 1,
+    "threshold": 0.0176295917481184
+  },
+  "api_vs_offline": {
+    "rows": 33462,
+    "max_abs_score_difference": 0.0,
+    "same_flag": 33462
+  },
+  "validation_baseline": {
+    "average_precision": 0.998765028159039,
+    "roc_auc": 0.9985679050231447,
+    "precision": 0.9911848199611535,
+    "recall": 0.9954981992797118,
+    "false_positive_rate": 0.005786015494753359,
+    "tp": 13268,
+    "fp": 118,
+    "tn": 20276,
+    "fn": 60,
+    "f1": 0.993336827131841
+  },
+  "test": {
+    "average_precision": 0.9990039097033712,
+    "roc_auc": 0.9989513189522378,
+    "precision": 0.9910310521555623,
+    "recall": 0.9965138309965896,
+    "false_positive_rate": 0.005871613953717866,
+    "tp": 13149,
+    "fp": 119,
+    "tn": 20148,
+    "fn": 46,
+    "f1": 0.9937648792653895
+  },
+  "test_format_flag_subgroup": {
+    "average_precision": 0.697068173473632,
+    "roc_auc": 0.9153441170759966,
+    "precision": 0.4826086956521739,
+    "recall": 0.7207792207792207,
+    "false_positive_rate": 0.005871613953717866,
+    "tp": 111,
+    "fp": 119,
+    "tn": 20148,
+    "fn": 43,
+    "f1": 0.578125
+  },
+  "batch_versions": {
+    "clean_test": 0,
+    "random_values": 1,
+    "swapped_columns": 2,
+    "schema_change": 3,
+    "attacker_adaptation": 4
+  },
+  "batch_table_history": [
+    {
+      "version": 0,
+      "rows": 33462,
+      "description": "clean test batch (held-out test split)"
+    },
+    {
+      "version": 1,
+      "rows": 33462,
+      "description": "random_values: made from version 0"
+    },
+    {
+      "version": 2,
+      "rows": 33462,
+      "description": "swapped_columns: made from version 0"
+    },
+    {
+      "version": 3,
+      "rows": 33462,
+      "description": "schema_change: made from version 0"
+    },
+    {
+      "version": 4,
+      "rows": 31447,
+      "description": "attacker_adaptation: made from version 0"
+    }
+  ],
+  "sent": {
+    "clean_test": {
+      "sent": 33462,
+      "scored": 33462,
+      "rejected": 0,
+      "requests": 67,
+      "request_latency_p50_s": 0.054309737000039604,
+      "request_latency_p95_s": 0.08478348560001904
+    },
+    "random_values": {
+      "sent": 33462,
+      "scored": 28288,
+      "rejected": 5174,
+      "requests": 67,
+      "request_latency_p50_s": 0.2277589580003223,
+      "request_latency_p95_s": 0.3427112072999079
+    },
+    "swapped_columns": {
+      "sent": 33462,
+      "scored": 33462,
+      "rejected": 0,
+      "requests": 67,
+      "request_latency_p50_s": 0.010906434999924386,
+      "request_latency_p95_s": 0.018788333100064846
+    },
+    "schema_change": {
+      "sent": 33462,
+      "scored": 0,
+      "rejected": 33462,
+      "requests": 67,
+      "request_latency_p50_s": 0.006380444999649626,
+      "request_latency_p95_s": 0.0132427466000081
+    },
+    "attacker_adaptation": {
+      "sent": 31447,
+      "scored": 31447,
+      "rejected": 0,
+      "requests": 63,
+      "request_latency_p50_s": 0.05144506199985699,
+      "request_latency_p95_s": 0.09416432949983572
+    }
+  },
+  "attacker_adaptation": {
+    "average_precision": 0.7483801671707891,
+    "roc_auc": 0.7809424849001015,
+    "precision": 0.9654270772806508,
+    "recall": 0.297120886981402,
+    "false_positive_rate": 0.005872773034595075,
+    "tp": 3323,
+    "fp": 119,
+    "tn": 20144,
+    "fn": 7861,
+    "f1": 0.4543962805961986
+  },
+  "monitoring_summary": [
+    {
+      "batch": "clean_test",
+      "date": "2026-11-13T13:16:29",
+      "rejected_share": 0.0,
+      "inputs": 33462,
+      "drifted_columns_share": 0.0,
+      "drift_url_length": 0.0169212071731437,
+      "drift_host_length": 0.0199893405105467,
+      "drift_path_length": 0.0230650221452017,
+      "drift_digit_count": 0.0155343609487769,
+      "drift_special_char_count": 0.0179234721258172,
+      "drift_dot_count_host": 0.0586623444942712,
+      "drift_has_https": 0.0278550243940286,
+      "drift_has_www": 0.0329826293279015,
+      "drift_is_root_path": 0.0470077749615622,
+      "drift_is_ip_host": 0.0009878050659596,
+      "drift_score": 0.0016607783513883,
+      "precision": 0.9910310521555624,
+      "recall": 0.9965138309965896,
+      "alerts": 0
+    },
+    {
+      "batch": "random_values",
+      "date": "2026-11-13T13:17:47",
+      "rejected_share": 0.1546231546231546,
+      "inputs": 33462,
+      "drifted_columns_share": 0.9090909090909092,
+      "drift_url_length": 22.93859960130561,
+      "drift_host_length": 0.4964928091665863,
+      "drift_path_length": 0.1856686753064197,
+      "drift_digit_count": 9.624350280115012,
+      "drift_special_char_count": 67.95766262704949,
+      "drift_dot_count_host": 1.1121305990018933,
+      "drift_has_https": 0.5454271689429997,
+      "drift_has_www": 0.6082280764212391,
+      "drift_is_root_path": 0.1410798431927189,
+      "drift_is_ip_host": 0.0134007752303534,
+      "drift_score": 0.216147760165703,
+      "precision": null,
+      "recall": null,
+      "alerts": 12
+    },
+    {
+      "batch": "swapped_columns",
+      "date": "2026-11-13T13:18:38",
+      "rejected_share": 0.0,
+      "inputs": 33462,
+      "drifted_columns_share": 0.9090909090909092,
+      "drift_url_length": 1.0216236083968144,
+      "drift_host_length": 1.8496074989142128,
+      "drift_path_length": 0.2094596470893991,
+      "drift_digit_count": 0.7975489817654074,
+      "drift_special_char_count": 1.9182786784810184,
+      "drift_dot_count_host": 3.707190907207474,
+      "drift_has_https": 1.884866148993604,
+      "drift_has_www": 1.938804098459756,
+      "drift_is_root_path": 0.3205415626629024,
+      "drift_is_ip_host": 0.0499717501501459,
+      "drift_score": 1.2427199505115143,
+      "precision": null,
+      "recall": null,
+      "alerts": 11
+    },
+    {
+      "batch": "schema_change",
+      "date": "2026-11-13T13:19:28",
+      "rejected_share": 1.0,
+      "inputs": 33462,
+      "drifted_columns_share": null,
+      "drift_url_length": null,
+      "drift_host_length": null,
+      "drift_path_length": null,
+      "drift_digit_count": null,
+      "drift_special_char_count": null,
+      "drift_dot_count_host": null,
+      "drift_has_https": null,
+      "drift_has_www": null,
+      "drift_is_root_path": null,
+      "drift_is_ip_host": null,
+      "drift_score": null,
+      "precision": null,
+      "recall": null,
+      "alerts": 1
+    },
+    {
+      "batch": "attacker_adaptation",
+      "date": "2026-11-13T13:20:28",
+      "rejected_share": 0.0,
+      "inputs": 31447,
+      "drifted_columns_share": 0.8181818181818182,
+      "drift_url_length": 0.1404904833797617,
+      "drift_host_length": 0.0782930902077814,
+      "drift_path_length": 0.2094596470893991,
+      "drift_digit_count": 0.1109291620170597,
+      "drift_special_char_count": 0.1571197673839474,
+      "drift_dot_count_host": 0.3012657068794143,
+      "drift_has_https": 0.530541651742186,
+      "drift_has_www": 0.5156257588233788,
+      "drift_is_root_path": 0.3205415626629024,
+      "drift_is_ip_host": 0.0499717501501459,
+      "drift_score": 0.6698129784784734,
+      "precision": 0.9654270772806508,
+      "recall": 0.297120886981402,
+      "alerts": 11
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Pipeline packages: data, AutoML, experiment tracking, monitoring, tests (Python 3.12).
+# Installed into a separate virtual environment (/opt/ml-venv) inside the Airflow image, so
+# Airflow's own constraint file (pandas 3, a different pyarrow) never has to agree with them.
+# The API image has its own, smaller list in serving/requirements.txt.
+mlflow==3.18.0
+flaml[automl]==2.8.0
+# flaml[automl] needs xgboost below 3.0, so xgboost is pinned to the last 2.x release.
+lightgbm==4.7.0
+xgboost==2.1.4
+evidently==0.7.23
+scikit-learn==1.9.1
+scipy==1.18.1
+numpy==2.5.4
+pandas==2.3.3
+pyarrow==26.0.1
+deltalake==1.6.6
+tldextract==5.4.0
+matplotlib==3.11.2
+joblib==1.6.0
+cloudpickle==3.1.1
+requests==2.34.2
+# Tests that run inside the stack (tests/test_live_api.py)
+httpx==0.28.1
+pytest==9.2.0

@@ -1,0 +1,225 @@
+{
+  "data_versions": {
+    "1": "raw URL text",
+    "2": "scheme and www removed"
+  },
+  "registered": {
+    "name": "phishing-url-classifier",
+    "alias": "champion",
+    "champion_registry_version": 1,
+    "versions": [
+      {
+        "registry_version": 1,
+        "semver": "1.0.0",
+        "data_version": 1,
+        "estimator": "lrl2",
+        "val_average_precision": 0.998765028159039
+      },
+      {
+        "registry_version": 2,
+        "semver": "1.1.0",
+        "data_version": 2,
+        "estimator": "lrl2",
+        "val_average_precision": 0.928570545364991
+      }
+    ],
+    "champion_rule": "highest validation PR-AUC; a tie goes to the lower data version"
+  },
+  "served": {
+    "registered_model": "phishing-url-classifier",
+    "registry_version": 1,
+    "alias": "champion",
+    "semver": "1.0.0",
+    "candidate": "lrl2",
+    "data_version": 1,
+    "feature_version": "char-tfidf-3to5-100k",
+    "threshold": 0.0176295917481184,
+    "run_id": "8589c38635434e3a9f489ec39d0b180a",
+    "scikit_learn": "1.9.1",
+    "model_sha256": "7e69baee459e43357d5387dd15237a292f9df64531d90813e473af96be88ea66",
+    "max_url_length": 2048,
+    "max_urls_per_request": 1000
+  },
+  "selection": {
+    "data_version": 1,
+    "data_version_name": "raw URL text",
+    "estimator": "lrl2",
+    "best_config": {
+      "C": 6140.892535540199
+    },
+    "threshold": 0.0176295917481184,
+    "validation": {
+      "average_precision": 0.998765028159039,
+      "roc_auc": 0.9985679050231447,
+      "precision": 0.9911848199611535,
+      "recall": 0.9954981992797118,
+      "false_positive_rate": 0.005786015494753359,
+      "tp": 13268,
+      "fp": 118,
+      "tn": 20276,
+      "fn": 60,
+      "f1": 0.993336827131841
+    },
+    "format_flag_subgroup": {
+      "average_precision": 0.6541987751288185,
+      "roc_auc": 0.8873845949088668,
+      "precision": 0.4824561403508772,
+      "recall": 0.6547619047619048,
+      "false_positive_rate": 0.005786015494753359,
+      "tp": 110,
+      "fp": 118,
+      "tn": 20276,
+      "fn": 58,
+      "f1": 0.5555555555555556
+    },
+    "baselines": {
+      "majority_class": {
+        "average_precision": 0.3952315995492557,
+        "roc_auc": 0.5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "tn": 20394,
+        "fn": 13328,
+        "f1": 0.0
+      },
+      "url_format_rules": {
+        "average_precision": 0.9923768689018814,
+        "roc_auc": 0.9936974789915967,
+        "precision": 1.0,
+        "recall": 0.9873949579831933,
+        "false_positive_rate": 0.0,
+        "tp": 13160,
+        "fp": 0,
+        "tn": 20394,
+        "fn": 168,
+        "f1": 0.9936575052854123
+      }
+    },
+    "automl_trials": 41,
+    "automl_search_seconds": 652.9686199910001,
+    "automl_time_budget_s": 600,
+    "settings_hash": "40e9350e82ab",
+    "registered_version": 1,
+    "parent_run_id": "3d145ac4e6d9472481eefcc83a0ba717",
+    "best_run_id": "8589c38635434e3a9f489ec39d0b180a",
+    "feature_version": "char-tfidf-3to5-100k",
+    "flaml_pipeline_ap_difference": 0.0,
+    "train_rows": 168178,
+    "validation_rows": 33722
+  },
+  "comparison": [
+    {
+      "data_version": 1,
+      "candidate": "majority_class",
+      "kind": "baseline",
+      "val_pr_auc": 0.3952315995492557,
+      "val_roc_auc": 0.5,
+      "val_recall_at_p99": 0.0,
+      "val_pr_auc_format_flag_subgroup": 0.008170411438576,
+      "trials": null,
+      "selected": false
+    },
+    {
+      "data_version": 1,
+      "candidate": "url_format_rules",
+      "kind": "baseline",
+      "val_pr_auc": 0.9923768689018814,
+      "val_roc_auc": 0.9936974789915968,
+      "val_recall_at_p99": 0.9873949579831932,
+      "val_pr_auc_format_flag_subgroup": 0.008170411438576,
+      "trials": null,
+      "selected": false
+    },
+    {
+      "data_version": 1,
+      "candidate": "automl_lrl1",
+      "kind": "automl_best_trial",
+      "val_pr_auc": 0.998736071548775,
+      "val_roc_auc": null,
+      "val_recall_at_p99": null,
+      "val_pr_auc_format_flag_subgroup": null,
+      "trials": 4.0,
+      "selected": false
+    },
+    {
+      "data_version": 1,
+      "candidate": "automl_lrl2",
+      "kind": "automl_best_trial",
+      "val_pr_auc": 0.998765028159039,
+      "val_roc_auc": null,
+      "val_recall_at_p99": null,
+      "val_pr_auc_format_flag_subgroup": null,
+      "trials": 34.0,
+      "selected": true
+    },
+    {
+      "data_version": 1,
+      "candidate": "automl_xgboost",
+      "kind": "automl_best_trial",
+      "val_pr_auc": 0.9937384088647698,
+      "val_roc_auc": null,
+      "val_recall_at_p99": null,
+      "val_pr_auc_format_flag_subgroup": null,
+      "trials": 3.0,
+      "selected": false
+    },
+    {
+      "data_version": 2,
+      "candidate": "majority_class",
+      "kind": "baseline",
+      "val_pr_auc": 0.3952315995492557,
+      "val_roc_auc": 0.5,
+      "val_recall_at_p99": 0.0,
+      "val_pr_auc_format_flag_subgroup": 0.008170411438576,
+      "trials": null,
+      "selected": false
+    },
+    {
+      "data_version": 2,
+      "candidate": "url_format_rules",
+      "kind": "baseline",
+      "val_pr_auc": 0.9923768689018814,
+      "val_roc_auc": 0.9936974789915968,
+      "val_recall_at_p99": 0.9873949579831932,
+      "val_pr_auc_format_flag_subgroup": 0.008170411438576,
+      "trials": null,
+      "selected": false
+    },
+    {
+      "data_version": 2,
+      "candidate": "automl_lrl1",
+      "kind": "automl_best_trial",
+      "val_pr_auc": 0.926152618115812,
+      "val_roc_auc": null,
+      "val_recall_at_p99": null,
+      "val_pr_auc_format_flag_subgroup": null,
+      "trials": 2.0,
+      "selected": false
+    },
+    {
+      "data_version": 2,
+      "candidate": "automl_lrl2",
+      "kind": "automl_best_trial",
+      "val_pr_auc": 0.928570545364991,
+      "val_roc_auc": null,
+      "val_recall_at_p99": null,
+      "val_pr_auc_format_flag_subgroup": null,
+      "trials": 10.0,
+      "selected": true
+    },
+    {
+      "data_version": 2,
+      "candidate": "automl_xgboost",
+      "kind": "automl_best_trial",
+      "val_pr_auc": 0.6217102727279574,
+      "val_roc_auc": null,
+      "val_recall_at_p99": null,
+      "val_pr_auc_format_flag_subgroup": null,
+      "trials": 1.0,
+      "selected": false
+    }
+  ]
+}

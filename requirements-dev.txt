@@ -1,0 +1,10 @@
+# Everything needed outside the containers: unit and smoke tests (CI "checks" job),
+# the screenshot script and the slide deck builder.
+-r requirements.txt
+fastapi==0.150.0
+uvicorn==0.54.0
+pydantic==2.14.3
+pyyaml==6.0.3
+playwright==1.65.1
+python-pptx==1.0.2
+pillow==13.0.0

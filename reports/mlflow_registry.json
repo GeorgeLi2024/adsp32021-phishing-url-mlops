@@ -1,0 +1,52 @@
+{
+  "name": "phishing-url-classifier",
+  "aliases": {
+    "champion": "1"
+  },
+  "versions": [
+    {
+      "registry_version": 2,
+      "tags": {
+        "semver": "1.1.0",
+        "data_version": "2",
+        "data_version_name": "scheme and www removed",
+        "feature_version": "char-tfidf-3to5-100k",
+        "estimator": "lrl2",
+        "threshold": "0.7801203727722168",
+        "val_average_precision": "0.9286",
+        "val_recall_at_99_precision": "0.6413",
+        "settings_hash": "1a67f4580f43",
+        "git_sha": "ed593f3aa373ce3d6b4d72e9830457f58c248edf",
+        "mlflow_run_id": "3f67fa007f7245d59d74ec1ef61082ad",
+        "input_schema": "list of raw URL strings"
+      },
+      "description": "v1.1.0: lrl2 (FLAML AutoML) on data version 2 (scheme and www removed); flags phishing at score >= 0.7801 (validation precision >= 0.99).",
+      "aliases": [],
+      "run_id": "3f67fa007f7245d59d74ec1ef61082ad",
+      "source": "models:/m-1d8f3fb9774e41ef837d2e5861ba1d1d"
+    },
+    {
+      "registry_version": 1,
+      "tags": {
+        "semver": "1.0.0",
+        "data_version": "1",
+        "data_version_name": "raw URL text",
+        "feature_version": "char-tfidf-3to5-100k",
+        "estimator": "lrl2",
+        "threshold": "0.0176295917481184",
+        "val_average_precision": "0.9988",
+        "val_recall_at_99_precision": "0.9955",
+        "settings_hash": "40e9350e82ab",
+        "git_sha": "ed593f3aa373ce3d6b4d72e9830457f58c248edf",
+        "mlflow_run_id": "8589c38635434e3a9f489ec39d0b180a",
+        "input_schema": "list of raw URL strings"
+      },
+      "description": "v1.0.0: lrl2 (FLAML AutoML) on data version 1 (raw URL text); flags phishing at score >= 0.0176 (validation precision >= 0.99).",
+      "aliases": [
+        "champion"
+      ],
+      "run_id": "8589c38635434e3a9f489ec39d0b180a",
+      "source": "models:/m-35705ac6480b4509adb09da87101cdf0"
+    }
+  ]
+}
