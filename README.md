@@ -175,10 +175,11 @@ cd adsp32021-phishing-url-mlops
 ./scripts/run_all.sh
 ```
 
-That is the whole pipeline, and it is exactly what the GitHub Actions workflow runs. It
-took 43 and 54 minutes in the two runs on a GitHub-hosted runner with 2 cores, with the 600 second budget (the whole job, with screenshots and
-the deck, 47 and 58 minutes; the AutoML time budget and the CPU threads are in `.env`, created from
-`.env.example` on the first run). When it ends, the stack is still running:
+That is the whole pipeline, and it is exactly what the GitHub Actions workflow runs. On a
+GitHub-hosted runner with 2 cores and the 600 second AutoML budget it took 43 and 54 minutes in
+the two runs; the whole job, with the screenshots and the deck, took 47 and 58 minutes. The
+AutoML time budget and the CPU threads are set in `.env`, which is created from `.env.example` on
+the first run. When it ends, the stack is still running:
 
 | What | Address |
 |---|---|

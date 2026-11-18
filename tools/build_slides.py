@@ -376,7 +376,7 @@ def slide_problem(deck, run):
         "• Scores are needed in real time from an API, and failures in production have to be noticed.",
     ], size=17)
     deck.table(slide, Inches(8.2), Inches(1.9), Inches(4.5), [
-        ["Dataset", "UCI PhiUSIIL (id 967)"], ["Source rows", f"{cleaning['raw_rows']:,}"],
+        ["Dataset", "UCI PhiUSIIL, id 967 (Prasad and Chandra, 2024)"], ["Source rows", f"{cleaning['raw_rows']:,}"],
         ["Columns used", "URL, label"], ["Target", "phishing = 1 - label"], ["Licence", "CC BY 4.0"]], [1.7, 2.8], size=14)
 
 
@@ -744,9 +744,10 @@ def slide_concept_drift(deck, run):
 
 def slide_reproducibility(deck, run):
     """17. Reproducibility and limits."""
-    server, repository, run_id = (os.environ.get("GITHUB_SERVER_URL"), os.environ.get("GITHUB_REPOSITORY"),
-                                  os.environ.get("GITHUB_RUN_ID"))
-    ci = f"{server}/{repository}/actions/runs/{run_id}" if run_id else "the Actions tab of the repository"
+    # Outside Actions only GITHUB_RUN_ID is set (to name the run whose files built the deck), so
+    # the run's address is written from this repository's own URL.
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    ci = f"{REPO_URL}/actions/runs/{run_id}" if run_id else "the Actions tab of the repository"
     served = run.training["served"]
     slide = deck.slide("Reproducibility and limits", "The same compose file and script run in GitHub Actions and on a laptop")
     deck.bullets(slide, Inches(0.6), Inches(1.5), Inches(6.4), Inches(5.4), [
