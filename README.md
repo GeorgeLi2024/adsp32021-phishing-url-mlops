@@ -101,8 +101,9 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
   production validation DAG sends them to the deployed API and then releases their labels.
   Cleaning and the split assignment (`data.prepare`) run over every row once, because each
   row has to be assigned a split; no fit, tuning, model selection or threshold uses a test
-  row. `tools/check_isolation.py` parses every source file and fails CI if any other file
-  names the test split.
+  row. `tools/check_isolation.py` parses every source file under `phishing/`, `dags/`,
+  `serving/` and `scripts/`, and the screenshot and MLflow export tools, and fails CI if any
+  of them other than those two names the test split.
 - **EDA finding.** Every legitimate URL in the dataset is a bare `https://www.<domain>` home
   page, while about 1% of phishing URLs are. A model can score well just by checking that
   format. So the project (a) reports results on the URLs that have all three format flags
@@ -193,12 +194,12 @@ generated file with `./scripts/clean.sh`.
 
 | Step | Command it runs | Expected result | Time on the 2-core runner |
 |---|---|---|---|
-| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 8 min |
+| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 7 min |
 | 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 36 min |
 | 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | steps 3 to 5 together: 4 min |
 | 4 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt` | (in the 4 min above) |
 | 5 | unpause `phishing_monitoring`, wait for a scheduled run | a green scheduled run before any batch exists | (in the 4 min above) |
-| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 6 min |
+| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 7 min |
 | 7 | `tools/export_mlflow.py`, `pg_dump`, artifact tarball | `reports/mlflow_runs.csv`, `.runtime/export/*` | under 1 min |
 | 8 | `tools/check_alerts.py` | `PASS` on all five batches; exit status 0 | seconds |
 
@@ -293,7 +294,7 @@ version, estimator, threshold, validation scores, settings hash and git commit.
   docstring and test-isolation checks, the unit tests, a smoke test that runs the real FLAML
   call and an MLflow round trip on 600 synthetic URLs, the API contract tests, a parse of the
   three DAGs with Airflow 3.4.0 itself, and `docker compose config`.
-- **pipeline** (about 50 minutes): `./scripts/run_all.sh` on the runner, then Playwright
+- **pipeline** (about 50 to 60 minutes): `./scripts/run_all.sh` on the runner, then Playwright
   screenshots of the Airflow, MLflow, API docs and Evidently pages, the architecture diagram
   rendered from Mermaid, logs and image digests, and the slide deck built from the run's own
   files. Everything is uploaded as the artifact `evidence-<run number>`.

@@ -225,6 +225,20 @@ class Deck:
         sheet.save(target)
         return target
 
+    def crop(self, path, box, name):
+        """The part of a full-page screenshot inside box (left, top, right, bottom, as fractions
+        of the page), so a projected slide shows that part large enough to read. A missing
+        screenshot is passed through for `picture` to replace with its placeholder."""
+        if not Path(path).exists():
+            return path
+        with Image.open(path) as image:
+            w, h = image.size
+            x0, y0, x1, y1 = box
+            part = image.convert("RGB").crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
+        target = self.scratch / name
+        part.save(target)
+        return target
+
     def caption(self, slide, left, top, width, text):
         """Small grey line under a picture."""
         self.text_box(slide, left, top, width, Inches(0.4), [text], size=11)
@@ -491,15 +505,21 @@ def slide_airflow(deck, run):
     runs = [r for r in run.airflow_runs if r["dag_id"] == "phishing_training"]
     slide = deck.slide("Orchestration: the training DAG in Airflow 3",
                        "phishing_training: ten tasks, each one pipeline step, triggered by scripts/run_all.sh")
-    deck.picture(slide, run.image("screenshots/airflow_training_graph.png"), Inches(0.6), Inches(1.6), Inches(7.9), Inches(4.9))
+    shot = run.image("screenshots/airflow_training_graph.png")
+    # The graph's ten tasks sit in one thin row of the page, and the run's details in the
+    # panel at its upper right; each is shown on its own so both can be read.
+    deck.picture(slide, deck.crop(shot, (0.075, 0.495, 0.69, 0.56), "airflow_training_tasks.png"),
+                 Inches(0.6), Inches(1.55), Inches(12.1), Inches(0.9))
+    deck.picture(slide, deck.crop(shot, (0.715, 0.07, 0.995, 0.335), "airflow_training_run.png"),
+                 Inches(0.6), Inches(2.55), Inches(5.6), Inches(3.85))
     state = f"run {runs[-1]['run_id']}: {runs[-1]['state']}" if runs else "run state in reports/airflow_runs.json"
-    deck.caption(slide, Inches(0.6), Inches(6.55), Inches(7.9), f"Airflow UI, {state}")
-    deck.table(slide, Inches(8.8), Inches(1.6), Inches(4.1), [
+    deck.caption(slide, Inches(0.6), Inches(6.5), Inches(5.6), f"Airflow UI: task graph and run details ({state})")
+    deck.table(slide, Inches(6.6), Inches(2.55), Inches(6.3), [
         ["Task", "What it does"], ["ingest", "download + SHA-256"], ["version_raw", "urls v0"],
         ["prepare_v1, eda_v1", "change A, EDA"], ["automl_v1", "FLAML search"], ["rollback_and_prepare_v2", "back to v0, change B"],
         ["eda_v2, automl_v2", "EDA, FLAML search"], ["register", "semver, champion"], ["export", "model for the image"]],
-               [2.0, 2.1], size=11, height=0.33)
-    deck.text_box(slide, Inches(8.8), Inches(4.95), Inches(4.1), Inches(1.8),
+               [3.0, 3.3], size=11, height=0.33)
+    deck.text_box(slide, Inches(6.6), Inches(5.65), Inches(6.3), Inches(1.25),
                   ["• Airflow runs in its own environment; each task runs one step in a second Python environment, "
                    "so Airflow's pinned packages never conflict with the model's."], size=12)
 
@@ -508,24 +528,27 @@ def slide_mlflow_runs(deck, run):
     """8. Experiment tracking: algorithm selection."""
     slide = deck.slide("Experiment tracking: algorithm selection in MLflow",
                        "Every FLAML trial is a nested run: estimator, hyperparameters and validation PR-AUC")
-    deck.picture(slide, run.image("screenshots/mlflow_automl_runs.png"), Inches(0.6), Inches(1.55), Inches(7.6), Inches(4.9))
-    deck.caption(slide, Inches(0.6), Inches(6.5), Inches(7.6), "MLflow UI: experiment phishing-url-detection, runs sorted by validation PR-AUC")
+    # The page's top rows across the full slide width: the filter, the sort and the first trials.
+    shot = deck.crop(run.image("screenshots/mlflow_automl_runs.png"), (0.125, 0.035, 0.925, 0.395), "mlflow_automl_runs_top.png")
+    deck.picture(slide, shot, Inches(0.6), Inches(1.5), Inches(12.1), Inches(2.95))
+    deck.caption(slide, Inches(0.6), Inches(4.47), Inches(12.1),
+                 "MLflow UI: experiment phishing-url-detection, trial runs sorted by validation PR-AUC (first rows)")
     rows = [["Data version", "Winner", "Trials", "PR-AUC"]]
     for version in ("1", "2"):
         summary = run.automl[version]
         rows.append([f"{version}: {summary['data_version_name']}", summary["estimator"], summary["automl_trials"],
                      f"{summary['validation']['average_precision']:.4f}"])
-    deck.table(slide, Inches(8.4), Inches(1.6), Inches(4.5), rows, [1.9, 0.9, 0.7, 1.0], size=12)
-    deck.picture(slide, run.image("figures/automl_trials.png"), Inches(8.4), Inches(2.9), Inches(4.5), Inches(2.3))
+    deck.table(slide, Inches(0.6), Inches(4.95), Inches(4.6), rows, [2.2, 0.8, 0.65, 0.95], size=12)
+    deck.picture(slide, run.image("figures/automl_trials.png"), Inches(5.45), Inches(4.95), Inches(3.9), Inches(1.95))
     searches = " and ".join(f"{run.automl[v]['automl_search_seconds']:.0f} s" for v in ("1", "2"))
     tried = "; ".join(f"data v{v}: " + ", ".join(f"{c['candidate'].removeprefix('automl_')} {int(c['trials'])}"
                       for c in run.training["comparison"] if c["kind"] == "automl_best_trial" and str(c["data_version"]) == v)
                       for v in ("1", "2"))
-    deck.text_box(slide, Inches(8.4), Inches(5.35), Inches(4.5), Inches(1.5), [
+    deck.text_box(slide, Inches(9.55), Inches(4.9), Inches(3.4), Inches(2.0), [
         f"• FLAML budget {run.automl['1']['automl_time_budget_s']} s per data version; a trial that has started is "
         f"not interrupted, so the searches took {searches}.",
         f"• Trials per estimator: {tried}.",
-        "• Selection metric: validation PR-AUC; the test set is not used."], size=12)
+        "• Selection metric: validation PR-AUC; the test set is not used."], size=11)
 
 
 def slide_registry(deck, run):
@@ -535,8 +558,11 @@ def slide_registry(deck, run):
     slide = deck.slide("Model registry and semantic versioning",
                        f"{registered['name']}: alias @{registered['alias']} = registry version {served['registry_version']} "
                        f"= v{served['semver']}")
-    deck.picture(slide, run.image("screenshots/mlflow_registry.png"), Inches(0.6), Inches(1.6), Inches(7.0), Inches(3.3))
-    deck.picture(slide, run.image("screenshots/mlflow_registry_version.png"), Inches(0.6), Inches(4.95), Inches(7.0), Inches(1.95))
+    # Each page without MLflow's side menu: the versions table, then the champion's own header.
+    deck.picture(slide, deck.crop(run.image("screenshots/mlflow_registry.png"), (0.195, 0.335, 0.87, 0.995),
+                                  "mlflow_registry_versions.png"), Inches(0.6), Inches(1.55), Inches(7.0), Inches(3.6))
+    deck.picture(slide, deck.crop(run.image("screenshots/mlflow_registry_version.png"), (0.195, 0.0, 1.0, 0.30),
+                                  "mlflow_registry_champion.png"), Inches(0.6), Inches(5.25), Inches(7.0), Inches(1.65))
     rows = [["Registry", "Semver", "Data", "Estimator", "PR-AUC"]]
     for version in registered["versions"]:
         rows.append([version["registry_version"], version["semver"], version["data_version"], version["estimator"],
@@ -557,12 +583,30 @@ def slide_deployment(deck, run):
     served = run.training["served"]
     slide = deck.slide("Containerized deployment: Docker + FastAPI",
                        f"Image phishing-url-api:{served['semver']} serving registry version {served['registry_version']}")
-    deck.picture(slide, run.image("screenshots/api_docs.png"), Inches(0.6), Inches(1.55), Inches(6.5), Inches(4.9))
-    deck.caption(slide, Inches(0.6), Inches(6.5), Inches(6.5), "Interactive docs served by the running container (localhost:8000/docs)")
-    lines = run.api_demo.strip().splitlines()
-    deck.text_box(slide, Inches(7.3), Inches(1.55), Inches(5.7), Inches(5.0),
-                  [(part, {"font": "Courier New", "size": 8, "color": NAVY, "space": 0})
-                   for line in lines for part in textwrap.wrap(line, 80, subsequent_indent="  ") or [""]], size=8)
+    # The top left of the docs page (title, the two endpoints, the /predict form) at a readable size.
+    docs = deck.crop(run.image("screenshots/api_docs.png"), (0.0, 0.0, 0.55, 0.58), "api_docs_top.png")
+    shot = deck.picture(slide, docs, Inches(0.6), Inches(1.55), Inches(6.0), Inches(4.9))
+    below = shot.top + shot.height + Inches(0.1) if shot is not None else Inches(6.5)
+    deck.caption(slide, Inches(0.6), below, Inches(6.0), "Interactive docs served by the running container (localhost:8000/docs), top of the page")
+    deck.text_box(slide, Inches(6.8), Inches(1.55), Inches(6.2), Inches(5.3),
+                  [(part, {"font": "Courier New", "size": 9, "color": NAVY, "space": 0})
+                   for part in session_lines(run.api_demo, 79)], size=9)
+
+
+def session_lines(text, width):
+    """The captured terminal session as display lines. A JSON response is written again with a
+    space after each comma and colon (same content), so a long line breaks between tokens and
+    never inside a number or a field name."""
+    lines = []
+    for line in text.strip().splitlines():
+        if line.lstrip().startswith("{"):
+            try:
+                line = json.dumps(json.loads(line), separators=(", ", ": "))
+            except ValueError:
+                pass
+        lines += textwrap.wrap(line, width, subsequent_indent="  ", break_long_words=False,
+                               break_on_hyphens=False) or [""]
+    return lines
 
 
 def slide_baseline(deck, run):
@@ -654,7 +698,7 @@ def slide_drift_report(deck, run):
     slide = deck.slide("Drift analysis: out-of-bounds values", "Evidently drift report for the random_values batch")
     deck.picture(slide, run.image("screenshots/evidently_drift_random_values.png"), Inches(0.6), Inches(1.5), Inches(8.0), Inches(5.35))
     deck.bullets(slide, Inches(8.9), Inches(1.6), Inches(4.0), Inches(5.0), [
-        ("What the report shows",),
+        ("What monitoring recorded for this batch",),
         f"• {drifted} of 11 monitored columns drifted.",
         f"• Share of inputs rejected by the API: {pct(row['rejected_share'])}.",
         f"• Score drift {float(row['drift_score']):.2f} against a threshold of 0.1.",
@@ -665,7 +709,9 @@ def slide_alerts(deck, run):
     """15. Alerts: the monitoring grid and the alerts table."""
     slide = deck.slide("Alerts: the monitoring DAG turns red on an anomaly",
                        "Scheduled runs are green before the batches arrive; a run with a failed check fails its last task")
-    deck.picture(slide, run.image("screenshots/airflow_monitoring_runs.png"), Inches(0.6), Inches(1.55), Inches(6.6), Inches(4.9))
+    # The runs table only, without the DAG graph to its left.
+    deck.picture(slide, deck.crop(run.image("screenshots/airflow_monitoring_runs.png"), (0.345, 0.255, 0.80, 0.945),
+                                  "airflow_monitoring_runs_table.png"), Inches(0.6), Inches(1.55), Inches(6.6), Inches(4.9))
     deck.caption(slide, Inches(0.6), Inches(6.5), Inches(6.6), "Airflow UI: runs of phishing_monitoring")
     rows = [["Batch", "Alerts", "First failed check"]]
     for batch in BATCH_LABELS:
