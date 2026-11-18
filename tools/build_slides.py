@@ -763,7 +763,7 @@ def slide_reproducibility(deck, run):
         ("Limits and next steps",),
         "• Every legitimate URL here is a home page, so real traffic would score lower; newer labelled URLs with paths are the next data.",
         "• The dataset has no timestamps, so drift over time is simulated with batches.",
-        "• A failed recall test would trigger retraining and a MINOR version."], size=14)
+        "• A failed recall test calls for retraining (not automated yet), released as a MINOR version."], size=14)
 
 
 def slide_contribution(deck, run):

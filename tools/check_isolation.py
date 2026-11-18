@@ -12,8 +12,8 @@ keeps only `config.MODEL_SPLITS`, and the name of the test split (the string "te
   - phishing/config.py     where it is defined, and
   - phishing/validation.py where the production validation reads the test rows.
 
-This script fails if any other source file under phishing/, dags/, serving/ or scripts/
-refers to the test split. It parses the code instead of searching text, so comments and
+This script fails if any other source file under phishing/, dags/, serving/ or scripts/, or
+either of the two tools listed in SCANNED, refers to the test split. It parses the code instead of searching text, so comments and
 docstrings that mention the word do not count. Standard library only.
 """
 

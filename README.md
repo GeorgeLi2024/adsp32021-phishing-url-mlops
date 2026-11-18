@@ -235,8 +235,10 @@ each URL, `phishing_probability`, `is_phishing` (probability at or above the thr
 with the model) and `error`. An empty URL or one over 2,048 characters is not scored (`error`
 says why) and the other URLs in the request are. A body with any other field is refused with
 HTTP 422. `GET /health` reports the registered model, registry version, semantic version,
-data version and threshold. Every input, scored or not, is written to the prediction log
-with the batch name from the `X-Batch-Id` header and the time the request took.
+data version and threshold. Every input of an accepted request, scored or not, is written to
+the prediction log with the batch name from the `X-Batch-Id` header and the time the request
+took; a refused request is logged as one record with its batch name and how many inputs it
+carried.
 
 ```bash
 curl http://localhost:8000/health
