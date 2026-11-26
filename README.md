@@ -101,7 +101,7 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
   production validation DAG sends them to the deployed API and then releases their labels.
   Cleaning and the split assignment (`data.prepare`) run over every row once, because each
   row has to be assigned a split; no fit, tuning, model selection or threshold uses a test
-  row. `tools/check_isolation.py` parses every source file under `phishing/`, `dags/`,
+  row. `tools/check_isolation.py` parses every Python file under `phishing/`, `dags/`,
   `serving/` and `scripts/`, and the screenshot and MLflow export tools, and fails CI if any
   of them other than those two names the test split.
 - **EDA finding.** Every legitimate URL in the dataset is a bare `https://www.<domain>` home
@@ -242,7 +242,7 @@ says why) and the other URLs in the request are. A body with any other field is 
 HTTP 422. `GET /health` reports the registered model, registry version, semantic version,
 data version and threshold. Each returned prediction includes a server-generated
 `prediction_id`, which also appears in the logs. The demo log preserves the `X-Batch-Id`
-header and the time the request took. The operational journal records every request, including
+header and, for a scored request, the time it took. The operational journal records every request, including
 requests without that header. A refused request is logged as one record with the number of
 inputs it carried.
 
@@ -286,8 +286,8 @@ run is red in the Airflow grid; (2) a line `ALERT [batch] check: description` is
 the task log and the alert is written to the corresponding demo or operational
 `alerts.json`; (3)
 `tools/check_alerts.py`, the last step of `run_all.sh`, asserts the designed pattern and
-fails the run otherwise (in GitHub Actions it also writes one annotation per alert and a
-table in the job summary).
+fails the run otherwise (in GitHub Actions it also prints one `::notice` line per alert, of which GitHub shows at
+most 10 as annotations, and a table in the job summary).
 
 **The anomaly verification** sends four corrupted copies of the clean test batch:
 
@@ -447,8 +447,8 @@ The API's scores equal the registered model's scores computed offline (largest d
   comparable but not identical; the registered model, its exact configuration and the
   MLflow run id are the record of what was deployed. Exact replay of the chosen
   configuration is not built.
-- Every legitimate URL in this dataset is a home page, so the test numbers are higher than
-  they would be on real traffic; the attacker-adaptation batch shows the effect. The next
+- Every legitimate URL in this dataset is a home page, so the test numbers need not carry
+  over to real traffic; the attacker-adaptation batch shows one way they can fail. The next
   step is newer labelled URLs with paths, then retraining (a MINOR version).
 - The dataset has no timestamps, so drift over time is simulated with batches, and the
   dashboard shows the real time each batch was checked.

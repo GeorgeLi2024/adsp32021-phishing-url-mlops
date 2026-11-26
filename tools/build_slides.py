@@ -5,8 +5,8 @@
 
 Every measured result on the slides is read from reports/ (JSON and CSV written by the
 Airflow DAGs); every picture is a figure or screenshot captured by the same run. Only
-fixed settings (the 70/15/15 split, the 2,048-character limit, the 99% precision target,
-the 11 monitored columns) are written in the text, so the deck matches the run it was built from. If a report file a
+fixed settings from config.py (split shares, the 2,048-character limit, the precision target,
+the monitored columns, the corruption share and the alert thresholds) are written in the text, so the deck matches the run it was built from. If a report file a
 slide needs is missing, the script lists everything missing and stops. If only a
 screenshot is missing (they depend on web pages rendering), the deck is still built with a
 labelled placeholder where the picture belongs and the script then exits with an error
@@ -460,8 +460,8 @@ def slide_architecture(deck, run):
         deck.arrow(slide, x + w, y1 + h // 2, x + Inches(2.55), y1 + h // 2)
     deploy_boxes = [("Export + image", ["champion to serving/model,", "Docker image tagged semver"]),
                     ("API container", ["FastAPI: /predict, /health,", "logs every input (week 8)"]),
-                    ("Validation DAG", ["clean + 4 corrupted", "test batches sent to the API"]),
-                    ("Monitoring DAG", ["every 5 min + per batch:", "Evidently checks"]),
+                    ("Validation DAG", ["sends clean + 4 corrupted", "test batches to the API"]),
+                    ("Monitoring DAG", ["reads the API's prediction log", "every 5 min + per batch"]),
                     ("Dashboard + alerts", ["Evidently UI, red Airflow run,", "alerts.json (week 8)"])]
     for x, (title, lines) in zip(xs, deploy_boxes):
         deck.box(slide, x, y2, w, h, title, lines, fill=GREEN_FILL)
@@ -485,7 +485,7 @@ def slide_data_versions(deck, run):
     slide = deck.slide("Data versions: clean base, change A, roll back, change B",
                        "One Delta Lake table, one loader: load_version(urls, n)")
     y1, y2, h, w = Inches(1.9), Inches(4.2), Inches(1.5), Inches(2.9)
-    deck.box(slide, Inches(0.5), y1, w, h, "urls v0: clean base", [f"{c1['raw_rows']:,} source rows,", "exactly as downloaded"])
+    deck.box(slide, Inches(0.5), y1, w, h, "urls v0: clean base", [f"{c1['raw_rows']:,} source rows,", "URL and label as downloaded"])
     deck.box(slide, Inches(4.7), y1, w, h, "urls v1: change A", [f"{c1['prepared_rows']:,} rows, text = raw URL", "dedupe, length check, split"])
     deck.box(slide, Inches(8.9), y1, w, h, "EDA v1 + AutoML v1",
              [f"winner {a1['estimator']}", f"validation PR-AUC {a1['validation']['average_precision']:.4f}"], fill=GREEN_FILL)
@@ -676,8 +676,9 @@ def attacker_sentence(run) -> str:
     attacker, test = run.production["attacker_adaptation"], run.production["test"]
     drifted = round(float({r["batch"]: r for r in run.monitor_rows}["attacker_adaptation"]["drifted_columns_share"]) * 11)
     verdict = "the recall test failed" if recall_alerts(run) else "no recall test failed"
+    phishing, legitimate = attacker["tp"] + attacker["fn"], attacker["tn"] + attacker["fp"]
     return (f"{drifted} of 11 monitored columns drift; recall is {pct(attacker['recall'])} against {pct(test['recall'])} "
-            f"on the clean batch, and {verdict}.")
+            f"on the clean batch ({phishing:,} phishing and {legitimate:,} legitimate URLs remain), and {verdict}.")
 
 
 def slide_corruptions(deck, run):
@@ -741,7 +742,7 @@ def slide_concept_drift(deck, run):
     attacker, test = run.production["attacker_adaptation"], run.production["test"]
     rows = {r["batch"]: r for r in run.monitor_rows}
     slide = deck.slide("Concept drift: phishing that copies the legitimate format",
-                       "Inputs look normal one by one; the labels reveal the damage")
+                       "Each URL looks legitimate, yet input drift shows and the labels reveal the damage")
     deck.picture(slide, run.image("screenshots/evidently_tests_attacker.png"), Inches(0.6), Inches(1.5), Inches(7.6), Inches(5.35))
     deck.bullets(slide, Inches(8.5), Inches(1.6), Inches(4.4), Inches(5.2), [
         ("From the inputs alone (no labels needed)",),
@@ -773,7 +774,7 @@ def slide_reproducibility(deck, run):
         f"the registered model (v{served['semver']}) and its run id are the record."], size=14)
     deck.bullets(slide, Inches(7.4), Inches(1.5), Inches(5.5), Inches(5.4), [
         ("Limits and next steps",),
-        "• Every legitimate URL here is a home page, so real traffic would score lower; newer labelled URLs with paths are the next data.",
+        "• Every legitimate URL here is a home page, so these scores need not carry over to real traffic; newer labelled URLs with paths are the next data.",
         "• The dataset has no timestamps, so drift over time is simulated with batches.",
         "• A failed recall test calls for retraining (not automated yet), released as a MINOR version."], size=14)
 

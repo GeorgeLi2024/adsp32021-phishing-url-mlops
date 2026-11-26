@@ -3,7 +3,7 @@
 Versioning: clean base, change A, roll back, change B, with ONE table and ONE
 loader, `load_version(table, version)`:
 
-    urls v0   the clean base: the source rows exactly as downloaded
+    urls v0   the clean base: every source row, URL and label as downloaded
     urls v1   change A: duplicates and over-long URLs removed, website groups and
               split added, model text = the raw URL            -> EDA v1, AutoML v1
     (roll back: load_version(urls, 0))

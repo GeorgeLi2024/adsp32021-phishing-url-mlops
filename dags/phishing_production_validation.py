@@ -1,6 +1,6 @@
 """Production validation DAG: baseline validation, drift simulation, anomaly verification.
 
-  val_reset -> prepare_clean_batch -> send_clean_test -> release_labels_clean_test
+  reset_state -> prepare_clean_batch -> send_clean_test -> release_labels_clean_test
             -> compare_with_baseline -> monitor_clean_test
             -> for each corruption: make_<batch> -> send_<batch> [-> release_labels_<batch>]
                                     -> monitor_<batch>
