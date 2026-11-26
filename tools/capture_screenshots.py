@@ -28,6 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "reports" / "screenshots"
 AIRFLOW, MLFLOW, API, EVIDENTLY = ("http://localhost:8080", f"http://localhost:{os.environ.get('MLFLOW_PORT', '5001')}",
                                    "http://localhost:8000", "http://localhost:8001")
+# Same as PROJECT_NAME in phishing/config.py (this tool runs on the host without that package).
+PROJECT_NAME = "Phishing URL classifier"
 EXPERIMENT = "phishing-url-detection"
 MODEL = "phishing-url-classifier"
 
@@ -61,13 +63,16 @@ def mlflow_experiment_id() -> str | None:
 
 
 def evidently_project_id() -> str | None:
-    """Id of the dashboard project in the Evidently UI (the API path differs by version)."""
+    """Id of the batch dashboard project in the Evidently UI (the API path differs by version)."""
     for path in ("/api/v2/projects", "/api/projects"):
         projects = get_json(EVIDENTLY + path)
         if isinstance(projects, dict):
             projects = projects.get("projects") or projects.get("items")
-        if projects:
-            return projects[0]["id"]
+        # Two projects exist: the demo batches and the live-traffic windows. The dashboard
+        # slide shows the batch project, whose name is exactly PROJECT_NAME.
+        for project in projects or []:
+            if project.get("name") == PROJECT_NAME:
+                return project["id"]
     return None
 
 
