@@ -198,8 +198,8 @@ generated file with `./scripts/clean.sh`.
 | 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 7 min |
 | 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 36 min |
 | 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | steps 3 to 5 together: 4 min |
-| 4 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt` | (in the 4 min above) |
-| 5 | unpause `phishing_monitoring`, wait for a scheduled run | a green scheduled run before any batch exists | (in the 4 min above) |
+| 4 | `dagctl.py wait-scheduled phishing_monitoring --unpause` | a fresh successful scheduled run before any test traffic. A fresh failure stops the pipeline | (in the 4 min above) |
+| 5 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt`. The refused test requests make the scheduled run that checks their window red | (in the 4 min above) |
 | 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 7 min |
 | 7 | `tools/export_mlflow.py`, `pg_dump`, artifact tarball | `reports/mlflow_runs.csv`, `.runtime/export/*` | under 1 min |
 | 8 | `tools/check_alerts.py` | `PASS` on all five batches; exit status 0 | seconds |
@@ -235,10 +235,11 @@ each URL, `phishing_probability`, `is_phishing` (probability at or above the thr
 with the model) and `error`. An empty URL or one over 2,048 characters is not scored (`error`
 says why) and the other URLs in the request are. A body with any other field is refused with
 HTTP 422. `GET /health` reports the registered model, registry version, semantic version,
-data version and threshold. Every input of an accepted request, scored or not, is written to
-the prediction log with the batch name from the `X-Batch-Id` header and the time the request
-took; a refused request is logged as one record with its batch name and how many inputs it
-carried.
+data version and threshold. Each returned prediction includes a server-generated
+`prediction_id`, which also appears in the logs. The demo log preserves the `X-Batch-Id`
+header and the time the request took. The operational journal records every request, including
+requests without that header. A refused request is logged as one record with the number of
+inputs it carried.
 
 ```bash
 curl http://localhost:8000/health
@@ -248,8 +249,24 @@ curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
 
 ## Monitoring and alerts
 
-The `phishing_monitoring` DAG compares each batch of the API's log with the champion's
-validation baseline. Each check is an Evidently test; a failed test is an alert.
+Every five minutes, the `phishing_monitoring` DAG reads closed UTC windows from
+`.runtime/logs/operational/` and compares the requests with the champion's validation
+baseline. A request belongs to the window in which it was written to the journal. This
+includes requests sent by the validation runner when it uses the API. The named validation
+batches still run their own checks through their readiness markers. `run_all.sh` requires a
+fresh successful scheduled run before it sends any test traffic; the live API tests then send
+refused requests on purpose, so the scheduled run that checks their window is red.
+
+The Evidently workspace carries a separate **Phishing URL classifier live traffic**
+project. Each closed window gets its drift and service snapshot first. To check performance,
+an operator supplies independently verified labels in
+`.runtime/operational/labels/<window>.parquet` with columns `prediction_id` and
+`phishing` (0 for legitimate, 1 for phishing). Prepare the file outside the watched folder
+and move it into place once written. Use the IDs returned by the API or recorded in the
+window log. Performance runs once all scored predictions have labels, even when their
+labels arrive after drift was checked. Schema and input refusals count toward service health.
+Operational reports and alert records live in `.runtime/operational/reports/` and persist
+across validation resets.
 
 | Check | Data | Alert when |
 |---|---|---|
@@ -261,7 +278,8 @@ validation baseline. Each check is an Evidently test; a failed test is an alert.
 
 An alert reaches three places: (1) the last task of the run, `raise_alerts`, fails, so the
 run is red in the Airflow grid; (2) a line `ALERT [batch] check: description` is printed in
-the task log and the alert is appended to `reports/monitoring/alerts.json`; (3)
+the task log and the alert is written to the corresponding demo or operational
+`alerts.json`; (3)
 `tools/check_alerts.py`, the last step of `run_all.sh`, asserts the designed pattern and
 fails the run otherwise (in GitHub Actions it also writes one annotation per alert and a
 table in the job summary).
@@ -438,3 +456,9 @@ Prasad, A. and Chandra, S. (2024). PhiUSIIL: A diverse security profile empowere
 URL detection framework based on similarity index and incremental learning. Computers &
 Security, 136, 103545. Dataset: UCI Machine Learning Repository, id 967,
 https://archive.ics.uci.edu/dataset/967 (CC BY 4.0).
+
+## Software
+
+Built with Apache Airflow, MLflow, FLAML, Evidently, FastAPI, Docker Compose and Delta Lake for
+Python (delta-rs). The versions are pinned in `requirements.txt`, `serving/requirements.txt` and
+the Docker files.

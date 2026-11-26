@@ -4,9 +4,10 @@ Endpoints
   GET  /health    model name, registry version, semantic version and threshold
   POST /predict   {"urls": ["https://...", ...]}  ->  one prediction per URL
 
-Every input is written to a prediction log (JSON lines), with the time the request
-took. The monitoring DAG reads that log, so it sees exactly what the deployed model
-received and returned, including the inputs it rejected.
+Every input is written to the prediction log (JSON lines), with the time the request
+took. A second operational journal writes every request into system-timed, closed
+five-minute windows for scheduled monitoring. The request header can still label the
+synthetic demonstration batches without selecting an operational monitoring window.
 """
 
 import json
@@ -23,6 +24,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+
+from phishing.traffic import append_operational_records
 
 MODEL_DIR = Path(os.environ.get("MODEL_DIR", "/app/model"))
 PREDICTION_LOG = Path(os.environ.get("PREDICTION_LOG", "/app/logs/predictions.jsonl"))
@@ -48,11 +51,14 @@ class PredictRequest(BaseModel):
 
 
 def write_log(records: list[dict]) -> None:
-    """Append records to the prediction log (one JSON object per line), safely across threads."""
+    """Append each request record once to both the legacy and operational journals."""
     PREDICTION_LOG.parent.mkdir(parents=True, exist_ok=True)
     lines = "".join(json.dumps(record) + "\n" for record in records)
     with _log_lock, PREDICTION_LOG.open("a") as handle:
         handle.write(lines)
+        handle.flush()
+        os.fsync(handle.fileno())
+        append_operational_records(PREDICTION_LOG.parent / "operational", records)
 
 
 def check_url(url: str):
@@ -86,9 +92,12 @@ def predict(body: PredictRequest, x_batch_id: str = Header(default="unlabelled")
     for url, error in zip(body.urls, errors):
         score = None if error else float(next(scores))
         flagged = None if error else score >= THRESHOLD
+        prediction_id = uuid.uuid4().hex
         predictions.append({"url": url, "phishing_probability": score,
+                            "prediction_id": prediction_id,
                             "is_phishing": flagged, "error": error})
         records.append({"time": now, "batch": x_batch_id, "request_id": request_id,
+                        "prediction_id": prediction_id,
                         "status": "rejected" if error else "accepted", "reason": error,
                         "items": 1, "url": url, "score": score, "flagged": flagged,
                         "latency_ms": latency_ms, "model_semver": INFO["semver"]})
@@ -103,9 +112,10 @@ async def log_rejected_request(request: Request, exc: RequestValidationError):
     number of inputs it carried, so the monitoring sees the rejection rate."""
     body = exc.body if isinstance(exc.body, dict) else {}
     lists = [value for value in body.values() if isinstance(value, list)]
+    request_id = uuid.uuid4().hex
     write_log([{"time": datetime.now(timezone.utc).isoformat(),
                 "batch": request.headers.get("x-batch-id", "unlabelled"),
-                "request_id": uuid.uuid4().hex, "status": "rejected",
+                "request_id": request_id, "status": "rejected",
                 "reason": "schema: " + ", ".join(sorted({error["type"] for error in exc.errors()})),
                 "items": len(lists[0]) if lists else 1, "url": None, "score": None,
                 "flagged": None, "model_semver": INFO["semver"]}])

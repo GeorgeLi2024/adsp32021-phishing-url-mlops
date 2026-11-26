@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # features.py is copied because the saved pipeline refers to its functions by name
 # (normalize_urls, format_flags); app.py is the service; model/ holds the exported champion.
-COPY phishing/__init__.py phishing/features.py phishing/
+COPY phishing/__init__.py phishing/features.py phishing/traffic.py phishing/
 COPY serving/app.py .
 COPY serving/model/ model/
 

@@ -1,11 +1,11 @@
 """Monitoring DAG: is the deployed model healthy, and did the data or the model change?
 
-Runs every five minutes, and once more right after each production batch (the validation
-DAG triggers it with the batch name in the run configuration). Tasks:
+Runs every five minutes for closed request windows and ready demo batches. The validation
+DAG also triggers it with the name of a single demo batch. Tasks:
 
   check_api_health -> find_new_batches -> run_checks -> raise_alerts
 
-`run_checks` compares each fully received batch with the validation baseline (Evidently
+`run_checks` compares closed windows and fully received batches with the baseline (Evidently
 snapshots, dashboard, HTML reports). `raise_alerts` fails when any check failed, so a
 run with an anomaly is red in the Airflow grid; the alerts themselves are in
 reports/monitoring/alerts.json and in the task log as ALERT lines.

@@ -708,7 +708,7 @@ def slide_drift_report(deck, run):
 def slide_alerts(deck, run):
     """15. Alerts: the monitoring grid and the alerts table."""
     slide = deck.slide("Alerts: the monitoring DAG turns red on an anomaly",
-                       "Scheduled runs are green before the batches arrive; a run with a failed check fails its last task")
+                       "A scheduled run is green before any test traffic; a run with a failed check fails its last task")
     # The runs table only, without the DAG graph to its left.
     deck.picture(slide, deck.crop(run.image("screenshots/airflow_monitoring_runs.png"), (0.345, 0.255, 0.80, 0.945),
                                   "airflow_monitoring_runs_table.png"), Inches(0.6), Inches(1.55), Inches(6.6), Inches(4.9))

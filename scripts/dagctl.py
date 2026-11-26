@@ -5,7 +5,7 @@
     dagctl.py wait-stack [--timeout S]          wait for Airflow, MLflow and the three DAGs
     dagctl.py run DAG [--conf JSON] [--timeout S]   unpause, trigger and wait for a DAG run
     dagctl.py unpause DAG                       unpause a DAG
-    dagctl.py wait-scheduled DAG [--timeout S]  wait for one finished scheduled run of a DAG
+    dagctl.py wait-scheduled DAG [--unpause] [--timeout S]  require a fresh scheduled success
 
 Only the Python standard library is used, so it runs on a machine with nothing installed
 but Python 3 and Docker. Airflow commands run inside the scheduler container.
@@ -42,7 +42,7 @@ def airflow(*args: str, check: bool = True) -> str:
     return result.stdout
 
 
-def airflow_json(*args: str) -> list[dict]:
+def airflow_json(*args: str, require_json: bool = False) -> list[dict]:
     """Run an Airflow CLI command with `-o json` and parse its table. Warnings printed
     before the JSON are skipped."""
     lines = airflow(*args, "-o", "json").splitlines()
@@ -53,6 +53,8 @@ def airflow_json(*args: str) -> list[dict]:
             except json.JSONDecodeError:
                 continue
             return parsed if isinstance(parsed, list) else [parsed]
+    if require_json:
+        raise RuntimeError(f"Airflow did not return valid JSON for {' '.join(args)}")
     return []
 
 
@@ -169,19 +171,33 @@ def run_dag(dag_id: str, conf: str, timeout: int) -> None:
         sys.exit(1)
 
 
-def wait_scheduled(dag_id: str, timeout: int) -> None:
-    """Wait until a run started by the schedule (its run id starts with `scheduled__`)
-    has finished. Used to have scheduled monitoring runs before any batch arrives."""
+def wait_scheduled(dag_id: str, timeout: int, *, unpause: bool = False) -> None:
+    """Require a successful scheduled monitoring run created after the baseline."""
+    list_args = ("dags", "list-runs", dag_id)
+    previous = {row["run_id"] for row in airflow_json(*list_args, require_json=True)}
+    if unpause:
+        airflow("dags", "unpause", dag_id)
+
     deadline = time.time() + timeout
     while time.time() < deadline:
-        runs = [row for row in airflow_json("dags", "list-runs", dag_id)
-                if row["run_id"].startswith("scheduled__") and row["state"] in TERMINAL]
+        runs = [
+            row for row in airflow_json(*list_args, require_json=True)
+            if row["run_id"].startswith("scheduled__")
+            and row["run_id"] not in previous
+            and row["state"] in TERMINAL
+        ]
         if runs:
-            print(f"Scheduled run of {dag_id}: {runs[0]['run_id']} {runs[0]['state']}")
-            record_run(dag_id, runs[0]["run_id"], runs[0]["state"])
+            # A recovery visible in the same poll cannot clear a failed health check.
+            run = next((row for row in runs if row["state"] == "failed"), runs[0])
+            run_id, state = run["run_id"], run["state"]
+            print(f"Scheduled run of {dag_id}: {run_id} {state}")
+            record_run(dag_id, run_id, state)
+            if state != "success":
+                print_failure(dag_id, run_id)
+                sys.exit(1)
             return
         time.sleep(15)
-    sys.exit(f"No finished scheduled run of {dag_id} within {timeout}s")
+    sys.exit(f"No successful scheduled run of {dag_id} within {timeout}s")
 
 
 # =============================================================================
@@ -205,6 +221,7 @@ def main() -> None:
     unpause.add_argument("dag_id")
     scheduled = sub.add_parser("wait-scheduled")
     scheduled.add_argument("dag_id")
+    scheduled.add_argument("--unpause", action="store_true")
     scheduled.add_argument("--timeout", type=int, default=600)
     args = parser.parse_args()
 
@@ -218,7 +235,7 @@ def main() -> None:
         airflow("dags", "unpause", args.dag_id)
         print(f"{args.dag_id} unpaused")
     else:
-        wait_scheduled(args.dag_id, args.timeout)
+        wait_scheduled(args.dag_id, args.timeout, unpause=args.unpause)
 
 
 if __name__ == "__main__":

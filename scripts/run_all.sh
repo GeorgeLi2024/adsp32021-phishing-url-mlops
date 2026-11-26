@@ -50,14 +50,15 @@ docker compose --profile serve up -d api evidently-ui
 python3 scripts/dagctl.py wait-http http://localhost:8000/health
 python3 scripts/dagctl.py wait-http http://localhost:8001/
 
-step "4/8 Tests against the running API"
+# The gate runs before the API tests: their deliberately refused requests are ordinary
+# traffic to the monitor, so the scheduled run that checks their window is meant to be red.
+step "4/8 Scheduled monitoring: require a fresh successful run before any test traffic"
+python3 scripts/dagctl.py wait-scheduled phishing_monitoring --unpause --timeout 900
+
+step "5/8 Tests against the running API"
 docker compose exec -T airflow-scheduler bash -c \
     "cd /opt/project && API_URL=http://api:8000 /opt/ml-venv/bin/python -m pytest tests/test_live_api.py -v -p no:cacheprovider"
 ./scripts/api_demo.sh
-
-step "5/8 Scheduled monitoring: wait for a scheduled run before any batch arrives"
-python3 scripts/dagctl.py unpause phishing_monitoring
-python3 scripts/dagctl.py wait-scheduled phishing_monitoring --timeout 900
 
 step "6/8 Production validation DAG"
 python3 scripts/dagctl.py run phishing_production_validation --timeout 5400
