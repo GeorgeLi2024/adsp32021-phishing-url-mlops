@@ -30,6 +30,8 @@ def test_deck_has_the_18_slides_a_link_and_matching_properties(repo, tmp_path):
     assert len(deck.slides) == 18
     links = [run.hyperlink.address for slide in deck.slides for shape in slide.shapes if shape.has_text_frame
              for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.hyperlink.address]
+    links += [shape.click_action.hyperlink.address for slide in deck.slides for shape in slide.shapes
+              if shape.click_action.hyperlink.address]
     assert links.count(build_slides.REPO_URL) == 2
     with zipfile.ZipFile(out) as archive:
         app = archive.read("docProps/app.xml").decode()

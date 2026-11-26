@@ -357,10 +357,14 @@ def slide_title(deck, run):
     deck.text_box(slide, Inches(0.9), Inches(3.0), Inches(11.5), Inches(0.8),
                   ["An automated MLOps pipeline: Airflow, FLAML AutoML, MLflow, Docker + FastAPI, Evidently"],
                   size=22, color=PALE)
-    details = deck.text_box(slide, Inches(0.9), Inches(4.3), Inches(11.5), Inches(1.4),
-                            ["George Li", "ADSP 32021 MLOps and Inference Engineering, Final Project", REPO_URL],
-                            size=18, color=RGBColor(0xE2, 0xE8, 0xF0))
-    details.text_frame.paragraphs[2].runs[0].hyperlink.address = REPO_URL
+    deck.text_box(slide, Inches(0.9), Inches(4.3), Inches(11.5), Inches(0.95),
+                  ["George Li", "ADSP 32021 MLOps and Inference Engineering, Final Project"],
+                  size=18, color=RGBColor(0xE2, 0xE8, 0xF0))
+    # A text hyperlink takes the theme's dark link colour, unreadable on navy, so the whole
+    # box is the link and the URL keeps its light colour.
+    link = deck.text_box(slide, Inches(0.9), Inches(5.25), Inches(11.5), Inches(0.5), [REPO_URL], size=18,
+                         color=RGBColor(0x93, 0xC5, 0xFD))
+    link.click_action.hyperlink.address = REPO_URL
 
 
 def slide_problem(deck, run):
