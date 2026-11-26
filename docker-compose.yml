@@ -30,6 +30,9 @@ x-airflow-common: &airflow-common
     AIRFLOW__API__SECRET_KEY: phishing-mlops-local-secret-key
     AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "15"
     AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "15"
+    # A task waits this long for the API server before it retries a call. The 5 s default is too short on
+    # a loaded 2-core runner: a trigger call that took 5.8 s was retried and answered "already exists".
+    AIRFLOW__WORKERS__EXECUTION_API_TIMEOUT: "60"
     # Settings read by the pipeline code (phishing/config.py).
     PHISHING_RUNTIME_DIR: /opt/project/.runtime
     MLFLOW_TRACKING_URI: http://mlflow:5000

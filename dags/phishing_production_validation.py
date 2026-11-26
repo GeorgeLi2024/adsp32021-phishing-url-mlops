@@ -38,6 +38,9 @@ def monitor(batch: str) -> TriggerDagRunOperator:
         poke_interval=10,
         allowed_states=["success", "failed"],
         failed_states=[],
+        # If a slow trigger call is retried, the retry finds the run the first call created.
+        # Resetting that run (instead of failing the task) keeps the wait on the same batch.
+        reset_dag_run=True,
     )
 
 
