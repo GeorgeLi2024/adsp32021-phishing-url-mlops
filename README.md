@@ -10,8 +10,8 @@ the whole lifecycle, and all of it runs from one `docker-compose.yml` and one sc
 
 1. **Airflow** downloads and versions the data (Delta Lake), prepares it two ways, and runs
    a **FLAML AutoML** search on each version.
-2. **MLflow** tracks every trial (hyperparameters, metrics, artifacts) and holds the model
-   registry; the winner is registered with a semantic version and the alias `champion`.
+2. **MLflow** tracks every trial (hyperparameters and metrics) and each search's log and
+   figures, and holds the model registry; the winner is registered with a semantic version and the alias `champion`.
 3. The champion is exported into a **Docker** image that serves it with **FastAPI**.
 4. A second Airflow DAG sends the held-out test set, then four corrupted copies of it, to
    the deployed API. A third DAG, scheduled every five minutes, watches the API's inputs
@@ -96,8 +96,8 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
 - **Test isolation, and how the code enforces it.** The test rows are stored in the table
   like the others, but `data.model_data()` keeps only training and validation rows
   (`config.MODEL_SPLITS`), and EDA, AutoML, model selection and the threshold all work on
-  its output. The name of the test split appears only in `phishing/config.py` (where it is
-  defined) and `phishing/validation.py`, which first selects the test rows when the
+  its output. Among the pipeline's source files, the name of the test split appears only in
+  `phishing/config.py` (where it is defined) and `phishing/validation.py`, which first selects the test rows when the
   production validation DAG sends them to the deployed API and then releases their labels.
   Cleaning and the split assignment (`data.prepare`) run over every row once, because each
   row has to be assigned a split; no fit, tuning, model selection or threshold uses a test
@@ -115,7 +115,7 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
 - **Model selection: PR-AUC** (average precision) of the phishing class on the validation
   split. It measures how well phishing URLs are ranked above legitimate ones over all
   thresholds. Legitimate URLs scored below every phishing URL leave it unchanged, while they
-  raise accuracy and ROC-AUC.
+  raise ROC-AUC.
 - **Operating point:** a flag would feed a warn or block list, so a false alarm (blocking a
   real website) is the costly error. Among all score thresholds whose validation precision
   is at least 99%, the rule takes those with the best recall and, of those, the highest one
@@ -139,8 +139,8 @@ FLAML searches estimators and hyperparameters for each data version within a tim
 logistic regression and XGBoost (`AUTOML_ESTIMATORS`); FLAML runs the first one listed, `lrl2`,
 first and then decides itself how many trials each estimator gets. Every trial is logged and
 tracked in MLflow, and the Trials column of the model comparison table in Results shows how many
-each estimator got in the reported run. FLAML does not interrupt a trial that has started, so a
-search can end after its budget; the Search time column is the real time. LightGBM works
+each estimator got in the reported run. A search can end a little before or after its budget;
+the Search time column is the real time. LightGBM works
 too, but it is not in the default list: in an earlier run one LightGBM trial took about 8 minutes
 on the 100,000 sparse columns, most of the budget.
 

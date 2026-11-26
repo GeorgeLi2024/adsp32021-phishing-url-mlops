@@ -423,7 +423,7 @@ def slide_metric(deck, run):
     deck.bullets(slide, Inches(0.6), Inches(1.5), Inches(6.9), Inches(5.4), [
         ("Model selection: PR-AUC (average precision)",),
         "• How well phishing URLs are ranked above legitimate ones, over every threshold.",
-        "• Computed on the phishing class: legitimate URLs scored below every phishing URL leave it unchanged, while they raise accuracy and ROC-AUC.",
+        "• Computed on the phishing class: legitimate URLs scored below every phishing URL leave it unchanged, while they raise ROC-AUC.",
         ("Operating point: best recall at precision of at least 99%",),
         "• Of the thresholds whose validation precision is at least 99%, take those with the best recall and, "
         "among them, the highest one: the fewest false alarms for the same phishing caught.",
@@ -451,7 +451,7 @@ def slide_architecture(deck, run):
     train_boxes = [("Ingest + version", ["UCI archive, SHA-256", "Delta Lake urls v0 (week 2)"]),
                    ("Prepare + EDA", ["v1 raw text, roll back,", "v2 scheme and www removed"]),
                    ("AutoML", ["FLAML: lrl2, lrl1,", "xgboost (week 4)"]),
-                   ("MLflow tracking", ["every trial: hyperparameters,", "metrics, artifacts (week 3)"]),
+                   ("MLflow tracking", ["every trial: hyperparameters,", "metrics; search logs, figures (week 3)"]),
                    ("Model registry", ["semver tags,", "alias champion"])]
     for x, (title, lines) in zip(xs, train_boxes):
         deck.box(slide, x, y1, w, h, title, lines)
@@ -555,8 +555,7 @@ def slide_mlflow_runs(deck, run):
                          for c in rows)
     tried = "; ".join(f"v{v}: {best_per_estimator(v)}" for v in ("1", "2"))
     deck.text_box(slide, Inches(9.55), Inches(4.9), Inches(3.4), Inches(2.0), [
-        f"• FLAML budget {run.automl['1']['automl_time_budget_s']} s per data version; a trial that has started is "
-        f"not interrupted, so the searches took {searches}.",
+        f"• FLAML budget {run.automl['1']['automl_time_budget_s']} s per data version; the searches took {searches}.",
         f"• Best PR-AUC per estimator (trials): {tried}.",
         "• Selection metric: validation PR-AUC; the test set is not used."], size=11)
 
@@ -698,7 +697,8 @@ def slide_corruptions(deck, run):
         "• Random values and swapped columns: most URL features and the score drift; random strings over 2,048 characters are also rejected by the API.",
         "• Schema change: every request is refused with HTTP 422, so the rejected share goes to 100%.",
         "• Phishing copying the legitimate format: " + attacker_sentence(run),
-        "• Inputs sent per batch: " + ", ".join(f"{name} {value['sent']:,}" for name, value in sent.items()) + "."],
+        "• Inputs sent per batch: " + ", ".join(f"{name} {value['sent']:,}" for name, value in sent.items())
+        + " (rewritten phishing URLs that became identical are sent once)."],
         size=14)
 
 
