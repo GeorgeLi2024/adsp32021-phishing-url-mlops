@@ -4,32 +4,32 @@
     "data_version_name": "raw URL text",
     "estimator": "lrl2",
     "best_config": {
-      "C": 682.0645574013959
+      "C": 2493.7752144959068
     },
-    "threshold": 0.04095016047358513,
+    "threshold": 0.020325876772403717,
     "validation": {
-      "average_precision": 0.9987591658438676,
-      "roc_auc": 0.9985676235778218,
-      "precision": 0.9911861368389603,
-      "recall": 0.9956482593037215,
-      "false_positive_rate": 0.005786015494753359,
-      "tp": 13270,
-      "fp": 118,
-      "tn": 20276,
-      "fn": 58,
-      "f1": 0.9934121874532116
+      "average_precision": 0.9987804978908976,
+      "roc_auc": 0.998581276435258,
+      "precision": 0.9900753675098873,
+      "recall": 0.9954981992797118,
+      "false_positive_rate": 0.0065215259390016675,
+      "tp": 13268,
+      "fp": 133,
+      "tn": 20261,
+      "fn": 60,
+      "f1": 0.9927793782034493
     },
     "format_flag_subgroup": {
-      "average_precision": 0.6521362684083621,
-      "roc_auc": 0.887634726833756,
-      "precision": 0.48695652173913045,
-      "recall": 0.6666666666666666,
-      "false_positive_rate": 0.005786015494753359,
-      "tp": 112,
-      "fp": 118,
-      "tn": 20276,
-      "fn": 56,
-      "f1": 0.5628140703517588
+      "average_precision": 0.6560381968114711,
+      "roc_auc": 0.8880633367890649,
+      "precision": 0.45267489711934156,
+      "recall": 0.6547619047619048,
+      "false_positive_rate": 0.0065215259390016675,
+      "tp": 110,
+      "fp": 133,
+      "tn": 20261,
+      "fn": 58,
+      "f1": 0.535279805352798
     },
     "baselines": {
       "majority_class": {
@@ -57,13 +57,13 @@
         "f1": 0.9936575052854123
       }
     },
-    "automl_trials": 33,
-    "automl_search_seconds": 460.233619525,
+    "automl_trials": 46,
+    "automl_search_seconds": 299.25508836999995,
     "automl_time_budget_s": 300,
     "settings_hash": "c38c0fd863c1",
     "registered_version": 1,
-    "parent_run_id": "e3b12824b1d14451bd0f4ebe9632584a",
-    "best_run_id": "09eca98518734244830b227b99e0de46",
+    "parent_run_id": "f032568fb3a64d70956ab653909c7e1b",
+    "best_run_id": "0e4e52a0c3584a9da92732e48471caa9",
     "feature_version": "char-tfidf-3to5-100k",
     "flaml_pipeline_ap_difference": 0.0,
     "train_rows": 168178,
@@ -127,13 +127,13 @@
         "f1": 0.9936575052854123
       }
     },
-    "automl_trials": 34,
-    "automl_search_seconds": 299.152267917,
+    "automl_trials": 33,
+    "automl_search_seconds": 299.63244629200005,
     "automl_time_budget_s": 300,
     "settings_hash": "156097b7ecc6",
     "registered_version": 2,
-    "parent_run_id": "47f87c7cd30a4c689b64b11d8a15eb05",
-    "best_run_id": "92aa32ba63474e8ea45e1b7980df762f",
+    "parent_run_id": "579db25a28d146b1ba99da9bb78eae89",
+    "best_run_id": "c233ad5210454e3a88b00829c16e3f7c",
     "feature_version": "char-tfidf-3to5-100k",
     "flaml_pipeline_ap_difference": 0.0,
     "train_rows": 168178,

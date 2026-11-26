@@ -7,7 +7,7 @@
     "semver": "1.0.0",
     "candidate": "lrl2",
     "data_version": 1,
-    "threshold": 0.04095016047358513
+    "threshold": 0.020325876772403717
   },
   "api_vs_offline": {
     "rows": 33462,
@@ -15,40 +15,40 @@
     "same_flag": 33462
   },
   "validation_baseline": {
-    "average_precision": 0.9987591658438676,
-    "roc_auc": 0.9985676235778218,
-    "precision": 0.9911861368389603,
-    "recall": 0.9956482593037215,
-    "false_positive_rate": 0.005786015494753359,
-    "tp": 13270,
-    "fp": 118,
-    "tn": 20276,
-    "fn": 58,
-    "f1": 0.9934121874532116
+    "average_precision": 0.9987804978908976,
+    "roc_auc": 0.998581276435258,
+    "precision": 0.9900753675098873,
+    "recall": 0.9954981992797118,
+    "false_positive_rate": 0.0065215259390016675,
+    "tp": 13268,
+    "fp": 133,
+    "tn": 20261,
+    "fn": 60,
+    "f1": 0.9927793782034493
   },
   "test": {
-    "average_precision": 0.9990677297842858,
-    "roc_auc": 0.99898464068535,
-    "precision": 0.9917018708509354,
-    "recall": 0.9962864721485412,
-    "false_positive_rate": 0.005427542310159373,
-    "tp": 13146,
-    "fp": 110,
-    "tn": 20157,
-    "fn": 49,
-    "f1": 0.9939888851083136
+    "average_precision": 0.9990921532141589,
+    "roc_auc": 0.9989809349466547,
+    "precision": 0.99036071993373,
+    "recall": 0.9966654035619553,
+    "false_positive_rate": 0.006315685597276361,
+    "tp": 13151,
+    "fp": 128,
+    "tn": 20139,
+    "fn": 44,
+    "f1": 0.9935030596056508
   },
   "test_format_flag_subgroup": {
-    "average_precision": 0.696200918068283,
-    "roc_auc": 0.9173852126065082,
-    "precision": 0.5,
-    "recall": 0.7142857142857143,
-    "false_positive_rate": 0.005427542310159373,
-    "tp": 110,
-    "fp": 110,
-    "tn": 20157,
-    "fn": 44,
-    "f1": 0.588235294117647
+    "average_precision": 0.7089727685187946,
+    "roc_auc": 0.9159282026504605,
+    "precision": 0.4666666666666667,
+    "recall": 0.7272727272727273,
+    "false_positive_rate": 0.006315685597276361,
+    "tp": 112,
+    "fp": 128,
+    "tn": 20139,
+    "fn": 42,
+    "f1": 0.5685279187817259
   },
   "batch_versions": {
     "clean_test": 0,
@@ -90,58 +90,58 @@
       "scored": 33462,
       "rejected": 0,
       "requests": 67,
-      "request_latency_p50_s": 0.026680178000106025,
-      "request_latency_p95_s": 0.04133161500017195
+      "request_latency_p50_s": 0.0758669040001223,
+      "request_latency_p95_s": 0.12712782209998746
     },
     "random_values": {
       "sent": 33462,
       "scored": 28288,
       "rejected": 5174,
       "requests": 67,
-      "request_latency_p50_s": 0.09503777800000535,
-      "request_latency_p95_s": 0.20387406630004534
+      "request_latency_p50_s": 0.161295913999993,
+      "request_latency_p95_s": 0.3055997729999944
     },
     "swapped_columns": {
       "sent": 33462,
       "scored": 33462,
       "rejected": 0,
       "requests": 67,
-      "request_latency_p50_s": 0.010324845000013738,
-      "request_latency_p95_s": 0.012541892800095409
+      "request_latency_p50_s": 0.013593309000043519,
+      "request_latency_p95_s": 0.023846896299983194
     },
     "schema_change": {
       "sent": 33462,
       "scored": 0,
       "rejected": 33462,
       "requests": 67,
-      "request_latency_p50_s": 0.002788032000125895,
-      "request_latency_p95_s": 0.0045321725000349025
+      "request_latency_p50_s": 0.003258473999949274,
+      "request_latency_p95_s": 0.011086009899918266
     },
     "attacker_adaptation": {
       "sent": 31447,
       "scored": 31447,
       "rejected": 0,
       "requests": 63,
-      "request_latency_p50_s": 0.03881795699999202,
-      "request_latency_p95_s": 0.06990636730001823
+      "request_latency_p50_s": 0.041879801999812116,
+      "request_latency_p95_s": 0.07421520040008998
     }
   },
   "attacker_adaptation": {
-    "average_precision": 0.7561328343007605,
-    "roc_auc": 0.7871955177117613,
-    "precision": 0.9690402476780186,
-    "recall": 0.30785050071530756,
-    "false_positive_rate": 0.005428613729457632,
-    "tp": 3443,
-    "fp": 110,
-    "tn": 20153,
-    "fn": 7741,
-    "f1": 0.46725927936486394
+    "average_precision": 0.7553791613387384,
+    "roc_auc": 0.7851484205868792,
+    "precision": 0.9659664982717362,
+    "recall": 0.3248390557939914,
+    "false_positive_rate": 0.006316932339732517,
+    "tp": 3633,
+    "fp": 128,
+    "tn": 20135,
+    "fn": 7551,
+    "f1": 0.4861826697892271
   },
   "monitoring_summary": [
     {
       "batch": "clean_test",
-      "date": "2026-11-26T16:27:45",
+      "date": "2026-11-26T17:16:12",
       "rejected_share": 0.0,
       "inputs": 33462,
       "drifted_columns_share": 0.0,
@@ -155,14 +155,14 @@
       "drift_has_www": 0.0329826293279015,
       "drift_is_root_path": 0.0470077749615622,
       "drift_is_ip_host": 0.0009878050659596,
-      "drift_score": 0.0019478139529679,
-      "precision": 0.9917018708509354,
-      "recall": 0.9962864721485412,
+      "drift_score": 0.0016238773010965,
+      "precision": 0.99036071993373,
+      "recall": 0.9966654035619552,
       "alerts": 0
     },
     {
       "batch": "random_values",
-      "date": "2026-11-26T16:28:30",
+      "date": "2026-11-26T17:17:11",
       "rejected_share": 0.1546231546231546,
       "inputs": 33462,
       "drifted_columns_share": 0.9090909090909092,
@@ -176,14 +176,14 @@
       "drift_has_www": 0.6082280764212391,
       "drift_is_root_path": 0.1410798431927189,
       "drift_is_ip_host": 0.0134007752303534,
-      "drift_score": 0.2158625458167892,
+      "drift_score": 0.2162595539954507,
       "precision": null,
       "recall": null,
       "alerts": 12
     },
     {
       "batch": "swapped_columns",
-      "date": "2026-11-26T16:29:12",
+      "date": "2026-11-26T17:18:00",
       "rejected_share": 0.0,
       "inputs": 33462,
       "drifted_columns_share": 0.9090909090909092,
@@ -197,14 +197,14 @@
       "drift_has_www": 1.938804098459756,
       "drift_is_root_path": 0.3205415626629024,
       "drift_is_ip_host": 0.0499717501501459,
-      "drift_score": 1.2425060991923644,
+      "drift_score": 1.2428613139957227,
       "precision": null,
       "recall": null,
       "alerts": 11
     },
     {
       "batch": "schema_change",
-      "date": "2026-11-26T16:29:45",
+      "date": "2026-11-26T17:18:38",
       "rejected_share": 1.0,
       "inputs": 33462,
       "drifted_columns_share": null,
@@ -225,7 +225,7 @@
     },
     {
       "batch": "attacker_adaptation",
-      "date": "2026-11-26T16:30:50",
+      "date": "2026-11-26T17:19:29",
       "rejected_share": 0.0,
       "inputs": 31447,
       "drifted_columns_share": 0.8181818181818182,
@@ -239,9 +239,9 @@
       "drift_has_www": 0.5156257588233788,
       "drift_is_root_path": 0.3205415626629024,
       "drift_is_ip_host": 0.0499717501501459,
-      "drift_score": 0.6544701975835835,
-      "precision": 0.9690402476780186,
-      "recall": 0.3078505007153075,
+      "drift_score": 0.6636441747715522,
+      "precision": 0.9659664982717362,
+      "recall": 0.3248390557939914,
       "alerts": 11
     }
   ]

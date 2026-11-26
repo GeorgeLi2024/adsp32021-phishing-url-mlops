@@ -1,14 +1,14 @@
-$ docker compose --profile serve ps --format table {{.Service}}\t{{.Image}}\t{{.Status}}
+$ docker compose --profile serve ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
 SERVICE                 IMAGE                      STATUS
-airflow-apiserver       phishing-airflow:local     Up 17 minutes (healthy)
-airflow-dag-processor   phishing-airflow:local     Up 17 minutes
-airflow-scheduler       phishing-airflow:local     Up 17 minutes
-api                     phishing-url-api:1.0.0     Up 33 seconds (healthy)
-evidently-ui            phishing-evidently:local   Up 33 seconds (healthy)
-mlflow                  phishing-mlflow:local      Up 18 minutes (healthy)
-postgres                postgres:16                Up 18 minutes (healthy)
+airflow-apiserver       phishing-airflow:local     Up 16 minutes (healthy)
+airflow-dag-processor   phishing-airflow:local     Up 16 minutes
+airflow-scheduler       phishing-airflow:local     Up 16 minutes
+api                     phishing-url-api:1.0.0     Up 55 seconds (healthy)
+evidently-ui            phishing-evidently:local   Up 55 seconds (healthy)
+mlflow                  phishing-mlflow:local      Up 17 minutes (healthy)
+postgres                postgres:16                Up 17 minutes (healthy)
 
 $ curl -s http://localhost:8000/health
-{"status":"ok","registered_model":"phishing-url-classifier","registry_version":1,"alias":"champion","semver":"1.0.0","candidate":"lrl2","data_version":1,"threshold":0.04095016047358513}
-$ curl -s -X POST http://localhost:8000/predict -H Content-Type: application/json -d {"urls": ["https://www.wikipedia.org", "http://paypal.com.account-verify.example.ru/login.php"]}
-{"model":"phishing-url-classifier","model_semver":"1.0.0","threshold":0.04095016047358513,"predictions":[{"url":"https://www.wikipedia.org","phishing_probability":6.489101256335061e-9,"prediction_id":"5a1d461a266c4907a64f35cb4bdc1535","is_phishing":false,"error":null},{"url":"http://paypal.com.account-verify.example.ru/login.php","phishing_probability":1.0,"prediction_id":"03beef59256b41e0abacb716d2ad4c01","is_phishing":true,"error":null}]}
+{"status":"ok","registered_model":"phishing-url-classifier","registry_version":1,"alias":"champion","semver":"1.0.0","candidate":"lrl2","data_version":1,"threshold":0.020325876772403717}
+$ curl -s -X POST http://localhost:8000/predict -H 'Content-Type: application/json' -d '{"urls": ["https://www.wikipedia.org", "http://paypal.com.account-verify.example.ru/login.php"]}'
+{"model":"phishing-url-classifier","model_semver":"1.0.0","threshold":0.020325876772403717,"predictions":[{"url":"https://www.wikipedia.org","phishing_probability":6.128367147084646e-9,"prediction_id":"d1aca0daab524d8db475a566b4fe6db2","is_phishing":false,"error":null},{"url":"http://paypal.com.account-verify.example.ru/login.php","phishing_probability":1.0,"prediction_id":"53d768c1b1d3465d84e854fb02baa408","is_phishing":true,"error":null}]}

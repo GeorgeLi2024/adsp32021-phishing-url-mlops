@@ -16,14 +16,14 @@
         "val_average_precision": "0.9285",
         "val_recall_at_99_precision": "0.6473",
         "settings_hash": "156097b7ecc6",
-        "git_sha": "9945a25567d16a7476b0fa6510d7e5845f2afd53",
-        "mlflow_run_id": "92aa32ba63474e8ea45e1b7980df762f",
+        "git_sha": "0ac08720e8cb9d3e370948aa2c3ae9c4350a62fd",
+        "mlflow_run_id": "c233ad5210454e3a88b00829c16e3f7c",
         "input_schema": "list of raw URL strings"
       },
       "description": "v1.1.0: lrl2 (FLAML AutoML) on data version 2 (scheme and www removed); flags phishing at score >= 0.7698 (validation precision >= 0.99).",
       "aliases": [],
-      "run_id": "92aa32ba63474e8ea45e1b7980df762f",
-      "source": "models:/m-afdf48bbcedc416aa06ce8713cc537fe"
+      "run_id": "c233ad5210454e3a88b00829c16e3f7c",
+      "source": "models:/m-f75c6c36f7c34caebf2a04a7393bf27f"
     },
     {
       "registry_version": 1,
@@ -33,20 +33,20 @@
         "data_version_name": "raw URL text",
         "feature_version": "char-tfidf-3to5-100k",
         "estimator": "lrl2",
-        "threshold": "0.04095016047358513",
+        "threshold": "0.020325876772403717",
         "val_average_precision": "0.9988",
-        "val_recall_at_99_precision": "0.9956",
+        "val_recall_at_99_precision": "0.9955",
         "settings_hash": "c38c0fd863c1",
-        "git_sha": "9945a25567d16a7476b0fa6510d7e5845f2afd53",
-        "mlflow_run_id": "09eca98518734244830b227b99e0de46",
+        "git_sha": "0ac08720e8cb9d3e370948aa2c3ae9c4350a62fd",
+        "mlflow_run_id": "0e4e52a0c3584a9da92732e48471caa9",
         "input_schema": "list of raw URL strings"
       },
-      "description": "v1.0.0: lrl2 (FLAML AutoML) on data version 1 (raw URL text); flags phishing at score >= 0.0410 (validation precision >= 0.99).",
+      "description": "v1.0.0: lrl2 (FLAML AutoML) on data version 1 (raw URL text); flags phishing at score >= 0.0203 (validation precision >= 0.99).",
       "aliases": [
         "champion"
       ],
-      "run_id": "09eca98518734244830b227b99e0de46",
-      "source": "models:/m-61e084d6defa48eaa05e16be0d59ed8a"
+      "run_id": "0e4e52a0c3584a9da92732e48471caa9",
+      "source": "models:/m-3699ad48a43144a4bcc67f37a9950938"
     }
   ]
 }
