@@ -12,8 +12,8 @@ DAG, and asserts the pattern the project is built to show:
     refused schema). The attacker adaptation only needs an alert; the recall it reached
     is measured and printed beside the clean batch's recall, not required to fall.
 
-Exit status 0 when all hold, 1 otherwise. In GitHub Actions each alert becomes a job
-annotation and the result a table in the job summary. The result is also written to
+Exit status 0 when all hold, 1 otherwise. In GitHub Actions each alert is printed as a
+`::notice` line (GitHub shows at most 10 as annotations) and the result is a table in the job summary. The result is also written to
 reports/monitoring/alert_check.txt. Standard library only.
 """
 
@@ -77,7 +77,7 @@ def report(rows: list[dict]) -> str:
 
 
 def publish_to_github(rows: list[dict], alerts: list[dict]) -> None:
-    """Job annotations for every alert and a summary table, when running in GitHub Actions."""
+    """A `::notice` line for every alert and a summary table, when running in GitHub Actions."""
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     for alert in alerts:

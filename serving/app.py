@@ -4,8 +4,8 @@ Endpoints
   GET  /health    model name, registry version, semantic version and threshold
   POST /predict   {"urls": ["https://...", ...]}  ->  one prediction per URL
 
-Every input is written to the prediction log (JSON lines), with the time the request
-took. A second operational journal writes every request into system-timed, closed
+Every input is written to the prediction log (JSON lines); a request that reached the
+model also records the time it took. A second operational journal writes every request into system-timed, closed
 five-minute windows for scheduled monitoring. The request header can still label the
 synthetic demonstration batches without selecting an operational monitoring window.
 """

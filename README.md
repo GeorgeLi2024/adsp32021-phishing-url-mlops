@@ -167,7 +167,7 @@ the feature version and settings hash.
 
 **You need:** Docker with Compose v2 (Docker Desktop, or Docker Engine on Linux; Windows via
 WSL 2), a Docker engine with 8 GB of memory or more (16 GB is comfortable), about 15 GB of
-free disk, `bash`, `curl`, `tar`, `gzip` and Python 3 (standard library only, used by
+free disk, `bash`, `curl`, `tar`, `gzip` and Python 3.10 or newer (standard library only, used by
 `scripts/dagctl.py`). Nothing else is installed on your machine; everything else is in the
 images.
 
@@ -242,7 +242,7 @@ says why) and the other URLs in the request are. A body with any other field is 
 HTTP 422. `GET /health` reports the registered model, registry version, semantic version,
 data version and threshold. Each returned prediction includes a server-generated
 `prediction_id`, which also appears in the logs. The demo log preserves the `X-Batch-Id`
-header and, for a scored request, the time it took. The operational journal records every request, including
+header and, for a request that reached the model, the time it took. The operational journal records every request, including
 requests without that header. A refused request is logged as one record with the number of
 inputs it carried.
 

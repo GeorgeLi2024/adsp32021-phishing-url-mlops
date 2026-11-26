@@ -81,7 +81,8 @@ def normalize_url_text(url: str) -> str:
     """Data version 2 text: the scheme, a leading `www.` and trailing slashes removed.
 
     The EDA found that every legitimate URL in the dataset is `https://www.<domain>`
-    with no path, so these three pieces of format alone separate the classes. Version
+    with no path, while about 1% of phishing URLs are, so these three pieces of format
+    alone almost separate the classes. Version
     2 removes the first two (and the trailing slash that marks a bare domain) so the
     model has to learn from the rest of the string.
     """
