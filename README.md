@@ -133,8 +133,9 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
 
 ### AutoML search
 
-FLAML searches estimators and hyperparameters for each data version within a time budget of
-600 seconds and 4 threads (`AUTOML_TIME_BUDGET_S`, `AUTOML_N_JOBS`). The estimators are L2 and L1
+FLAML searches estimators and hyperparameters for each data version within a time budget,
+600 seconds and 4 threads by default (`AUTOML_TIME_BUDGET_S`, `AUTOML_N_JOBS`); the workflow uses
+300 seconds and 2 threads on a private repository's 2-core runner, as in the reported run. The estimators are L2 and L1
 logistic regression and XGBoost (`AUTOML_ESTIMATORS`); FLAML runs the first one listed, `lrl2`,
 first and then decides itself how many trials each estimator gets. Every trial is logged and
 tracked in MLflow, and the Trials column of the model comparison table in Results shows how many
@@ -175,11 +176,12 @@ cd adsp32021-phishing-url-mlops
 ./scripts/run_all.sh
 ```
 
-That is the whole pipeline, and it is exactly what the GitHub Actions workflow runs. On a
-GitHub-hosted runner with 2 cores and the 600 second AutoML budget it took 43 and 54 minutes in
-the two runs; the whole job, with the screenshots and the deck, took 47 and 58 minutes. The
+That is the whole pipeline, and it is exactly what the GitHub Actions workflow runs. The
 AutoML time budget and the CPU threads are set in `.env`, which is created from `.env.example` on
-the first run. When it ends, the stack is still running:
+the first run (600 seconds and 4 threads). The reported results come from a GitHub-hosted 2-core
+runner with a 300 second budget and 2 threads, where `run_all.sh` took about 28 minutes and the
+whole job about 35; to repeat those settings, set `AUTOML_TIME_BUDGET_S=300` and
+`AUTOML_N_JOBS=2` in `.env`. When it ends, the stack is still running:
 
 | What | Address |
 |---|---|
@@ -193,14 +195,14 @@ generated file with `./scripts/clean.sh`.
 
 ### What `run_all.sh` does, step by step, with expected output and time
 
-| Step | Command it runs | Expected result | Time on the 2-core runner |
+| Step | Command it runs | Expected result | Time in the reported run (2-core runner, 300 s budget) |
 |---|---|---|---|
-| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 7 min |
-| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 36 min |
-| 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | steps 3 to 5 together: 4 min |
+| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 6 min |
+| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 15 min |
+| 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | steps 3 to 5 together: 2 min |
 | 4 | `dagctl.py wait-scheduled phishing_monitoring --unpause` | a fresh successful scheduled run before any test traffic. A fresh failure stops the pipeline | (in the 4 min above) |
 | 5 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt`. The refused test requests make the scheduled run that checks their window red | (in the 4 min above) |
-| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 7 min |
+| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 4 min |
 | 7 | `tools/export_mlflow.py`, `pg_dump`, artifact tarball | `reports/mlflow_runs.csv`, `.runtime/export/*` | under 1 min |
 | 8 | `tools/check_alerts.py` | `PASS` on all five batches; exit status 0 | seconds |
 

@@ -23,14 +23,14 @@ def repo(tmp_path):
 
 
 def test_deck_has_the_18_slides_a_link_and_matching_properties(repo, tmp_path):
-    """18 slides, a clickable repository link on the last, real app.xml values, no em dash."""
+    """18 slides, a clickable repository link on the first and the last, real app.xml values, no em dash."""
     out = tmp_path / "deck.pptx"
     assert build_slides.build(repo, out) == 18
     deck = Presentation(str(out))
     assert len(deck.slides) == 18
     links = [run.hyperlink.address for slide in deck.slides for shape in slide.shapes if shape.has_text_frame
              for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.hyperlink.address]
-    assert links.count(build_slides.REPO_URL) == 1
+    assert links.count(build_slides.REPO_URL) == 2
     with zipfile.ZipFile(out) as archive:
         app = archive.read("docProps/app.xml").decode()
     assert "<Slides>18</Slides>" in app and "Widescreen" in app and "<Words>0</Words>" not in app

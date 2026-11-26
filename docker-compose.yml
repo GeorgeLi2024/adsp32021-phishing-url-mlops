@@ -19,7 +19,8 @@ x-airflow-common: &airflow-common
   user: "${AIRFLOW_UID:-50000}:0"
   environment: &airflow-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
-    # Demo stack on localhost: no login screen. This is Airflow's documented local-only setting.
+    # Demo stack on localhost: no login screen. This is Airflow's documented local-only setting;
+    # every published port below listens on 127.0.0.1 only.
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
     AIRFLOW__CORE__LOAD_EXAMPLES: "False"
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
@@ -103,7 +104,7 @@ services:
       - ./.runtime/mlartifacts:/mlartifacts
     ports:
       # Host port 5001: macOS 12 and later keep 5000 for the AirPlay Receiver.
-      - "${MLFLOW_PORT:-5001}:5000"
+      - "127.0.0.1:${MLFLOW_PORT:-5001}:5000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -125,7 +126,7 @@ services:
     command: ["api-server"]
     restart: on-failure
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
       interval: 10s
@@ -151,7 +152,7 @@ services:
     image: phishing-url-api:${API_IMAGE_TAG:-dev}
     user: "${AIRFLOW_UID:-50000}:0"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./.runtime/logs:/app/logs
     healthcheck:
@@ -174,7 +175,7 @@ services:
     volumes:
       - ./.runtime/workspace:/workspace
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/')"]
       interval: 10s

@@ -357,9 +357,10 @@ def slide_title(deck, run):
     deck.text_box(slide, Inches(0.9), Inches(3.0), Inches(11.5), Inches(0.8),
                   ["An automated MLOps pipeline: Airflow, FLAML AutoML, MLflow, Docker + FastAPI, Evidently"],
                   size=22, color=PALE)
-    deck.text_box(slide, Inches(0.9), Inches(4.3), Inches(11.5), Inches(1.4),
-                  ["George Li", "ADSP 32021 MLOps and Inference Engineering, Final Project", REPO_URL],
-                  size=18, color=RGBColor(0xE2, 0xE8, 0xF0))
+    details = deck.text_box(slide, Inches(0.9), Inches(4.3), Inches(11.5), Inches(1.4),
+                            ["George Li", "ADSP 32021 MLOps and Inference Engineering, Final Project", REPO_URL],
+                            size=18, color=RGBColor(0xE2, 0xE8, 0xF0))
+    details.text_frame.paragraphs[2].runs[0].hyperlink.address = REPO_URL
 
 
 def slide_problem(deck, run):
@@ -541,13 +542,18 @@ def slide_mlflow_runs(deck, run):
     deck.table(slide, Inches(0.6), Inches(4.95), Inches(4.6), rows, [2.2, 0.8, 0.65, 0.95], size=12)
     deck.picture(slide, run.image("figures/automl_trials.png"), Inches(5.45), Inches(4.95), Inches(3.9), Inches(1.95))
     searches = " and ".join(f"{run.automl[v]['automl_search_seconds']:.0f} s" for v in ("1", "2"))
-    tried = "; ".join(f"data v{v}: " + ", ".join(f"{c['candidate'].removeprefix('automl_')} {int(c['trials'])}"
-                      for c in run.training["comparison"] if c["kind"] == "automl_best_trial" and str(c["data_version"]) == v)
-                      for v in ("1", "2"))
+    def best_per_estimator(version):
+        """"lrl2 0.9988 (26), ..." for one data version, best estimator first."""
+        rows = [c for c in run.training["comparison"]
+                if c["kind"] == "automl_best_trial" and str(c["data_version"]) == version]
+        rows.sort(key=lambda c: -c["val_pr_auc"])
+        return ", ".join(f"{c['candidate'].removeprefix('automl_')} {c['val_pr_auc']:.4f} ({int(c['trials'])})"
+                         for c in rows)
+    tried = "; ".join(f"v{v}: {best_per_estimator(v)}" for v in ("1", "2"))
     deck.text_box(slide, Inches(9.55), Inches(4.9), Inches(3.4), Inches(2.0), [
         f"• FLAML budget {run.automl['1']['automl_time_budget_s']} s per data version; a trial that has started is "
         f"not interrupted, so the searches took {searches}.",
-        f"• Trials per estimator: {tried}.",
+        f"• Best PR-AUC per estimator (trials): {tried}.",
         "• Selection metric: validation PR-AUC; the test set is not used."], size=11)
 
 

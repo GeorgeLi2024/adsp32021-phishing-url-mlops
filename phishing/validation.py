@@ -155,15 +155,16 @@ def compare_with_baseline() -> dict:
     threshold = info["threshold"]
     health = requests.get(f"{config.API_URL}/health", timeout=10).json()
     clean = data.load_version(config.BATCHES_TABLE, 0)
-    api = pd.read_parquet(config.STATE_DIR / f"scores_{config.CLEAN_BATCH}.parquet")[
-        "phishing_probability"].to_numpy(dtype=float)
+    answers = pd.read_parquet(config.STATE_DIR / f"scores_{config.CLEAN_BATCH}.parquet")
+    api = answers["phishing_probability"].to_numpy(dtype=float)
+    api_flags = answers["is_phishing"].to_numpy(dtype=bool)  # the API's own decision
 
     # 1. The API returns what the registered model returns offline.
     mlflow.set_tracking_uri(config.MLFLOW_TRACKING_URI)
     offline_model = mlflow.sklearn.load_model(f"models:/{config.REGISTERED_MODEL_NAME}@{config.CHAMPION_ALIAS}")
     offline = offline_model.predict_proba(clean["url"].tolist())[:, 1]
     agreement = {"rows": len(clean), "max_abs_score_difference": float(np.max(np.abs(api - offline))),
-                 "same_flag": int(((api >= threshold) == (offline >= threshold)).sum())}
+                 "same_flag": int((api_flags == (offline >= threshold)).sum())}
 
     # 2. Test performance (labels used for the first time) against the validation baseline.
     reference = pd.read_parquet(config.REFERENCE_FILE)

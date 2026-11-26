@@ -5,8 +5,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 out=reports/api_demo.txt
+# Single quotes around any argument with spaces or shell characters, as it would be typed.
+quote() {
+    case "$1" in
+        *[!A-Za-z0-9_./:=@-]*) printf " '%s'" "$1" ;;
+        *) printf ' %s' "$1" ;;
+    esac
+}
 run() {
-    printf '$ %s\n' "$*" >> "$out"
+    { printf '$'; for arg in "$@"; do quote "$arg"; done; printf '\n'; } >> "$out"
     "$@" >> "$out" 2>&1 || true
     printf '\n' >> "$out"
 }

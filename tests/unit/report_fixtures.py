@@ -40,8 +40,10 @@ def make_reports(root: Path) -> Path:
             {"registry_version": 2, "semver": "1.1.0", "data_version": 2, "estimator": "xgboost", "val_average_precision": 0.999}]},
         "selection": {"validation": METRICS, "threshold": 0.05, "format_flag_subgroup": {"average_precision": 0.7},
                       "baselines": BASELINES},
-        "comparison": [{"data_version": 1, "candidate": "automl_lgbm", "kind": "automl_best_trial", "trials": 40.0},
-                       {"data_version": 2, "candidate": "automl_xgboost", "kind": "automl_best_trial", "trials": 40.0}]})
+        "comparison": [{"data_version": 1, "candidate": "automl_lgbm", "kind": "automl_best_trial", "trials": 40.0,
+                        "val_pr_auc": 0.998},
+                       {"data_version": 2, "candidate": "automl_xgboost", "kind": "automl_best_trial", "trials": 40.0,
+                        "val_pr_auc": 0.93}]})
     cleaning = {"raw_rows": 1000, "duplicate_rows_removed": 5, "over_length_rows_removed": 1, "prepared_rows": 994, "groups": 800,
                 "rows_per_split": {"train": 700, "validation": 150, "test": 144}, "groups_in_more_than_one_split": 0,
                 "urls_with_conflicting_labels": 0}
