@@ -3,4 +3,4 @@ clean_test             PASS   0 alert(s)             zero alerts
 random_values          PASS   12 alert(s)            at least one alert
 swapped_columns        PASS   11 alert(s)            at least one alert
 schema_change          PASS   1 alert(s)             at least one alert, including a 'rejected' test
-attacker_adaptation    PASS   11 alert(s)            at least one alert (recall 0.297 on this batch, 0.997 on the clean batch)
+attacker_adaptation    PASS   11 alert(s)            at least one alert (recall 0.308 on this batch, 0.996 on the clean batch)

@@ -20,7 +20,7 @@ the whole lifecycle, and all of it runs from one `docker-compose.yml` and one sc
 5. **GitHub Actions** runs the same script on a clean machine and keeps the results.
 
 <!-- generated:headline start -->
-The champion model is registry version 1 (v1.0.0, lrl2 on data version 1). Scored through the deployed container, the held-out test set (33,462 URLs from websites not seen in training) gets PR-AUC 0.9990, precision 99.10% and recall 99.65% at the threshold chosen on validation data. The monitoring raised 0 alerts on the clean test batch and 35 on the four corrupted batches, each of which raised at least one. Numbers from https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/runs/43424690754.
+The champion model is registry version 1 (v1.0.0, lrl2 on data version 1). Scored through the deployed container, the held-out test set (33,462 URLs from websites not seen in training) gets PR-AUC 0.9991, precision 99.17% and recall 99.63% at the threshold chosen on validation data. The monitoring raised 0 alerts on the clean test batch and 35 on the four corrupted batches, each of which raised at least one. Numbers from https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/runs/45847622383.
 <!-- generated:headline end -->
 
 Details are in [Results](#results). Where each piece of evidence lives is in
@@ -382,10 +382,10 @@ All numbers below are written from the files in `reports/` by `tools/update_read
 
 | Data version | Winner | Trials | Search time | PR-AUC | ROC-AUC | Recall at precision >= 99% | PR-AUC, URLs with all 3 flags |
 |---|---|---|---|---|---|---|---|
-| 1: raw URL text | lrl2 | 41 | 653 s (budget 600 s) | 0.9988 | 0.9986 | 99.55% | 0.654 |
-| 2: scheme and www removed | lrl2 | 13 | 1312 s (budget 600 s) | 0.9286 | 0.9318 | 64.13% | 0.442 |
+| 1: raw URL text | lrl2 | 29 | 438 s (budget 300 s) | 0.9988 | 0.9986 | 99.56% | 0.652 |
+| 2: scheme and www removed | lrl2 | 47 | 299 s (budget 300 s) | 0.9285 | 0.9316 | 64.73% | 0.446 |
 
-**Champion against the three-flag rule** (validation split): the rule has 0 false alarms and recall 98.74% (PR-AUC 0.9924); the champion has 118 false alarms and recall 99.55% (PR-AUC 0.9988). It catches 108 more phishing URLs and raises 118 more false alarms.
+**Champion against the three-flag rule** (validation split): the rule has 0 false alarms and recall 98.74% (PR-AUC 0.9924); the champion has 118 false alarms and recall 99.56% (PR-AUC 0.9988). It catches 110 more phishing URLs and raises 118 more false alarms.
 
 **Model comparison** (`reports/model_comparison.csv`; AutoML rows are the best trial of each estimator):
 
@@ -394,24 +394,24 @@ All numbers below are written from the files in `reports/` by `tools/update_read
 | 1 | majority_class | baseline | 0.3952 | - |
 | 1 | url_format_rules | baseline | 0.9924 | - |
 | 1 | automl_lrl1 | automl_best_trial | 0.9987 | 4 |
-| 1 | automl_lrl2 | automl_best_trial | 0.9988 | 34 |
-| 1 | automl_xgboost | automl_best_trial | 0.9937 | 3 |
+| 1 | automl_lrl2 | automl_best_trial | 0.9988 | 22 |
+| 1 | automl_xgboost | automl_best_trial | 0.9931 | 3 |
 | 2 | majority_class | baseline | 0.3952 | - |
 | 2 | url_format_rules | baseline | 0.9924 | - |
-| 2 | automl_lrl1 | automl_best_trial | 0.9262 | 2 |
-| 2 | automl_lrl2 | automl_best_trial | 0.9286 | 10 |
-| 2 | automl_xgboost | automl_best_trial | 0.6217 | 1 |
+| 2 | automl_lrl1 | automl_best_trial | 0.9262 | 1 |
+| 2 | automl_lrl2 | automl_best_trial | 0.9285 | 41 |
+| 2 | automl_xgboost | automl_best_trial | 0.8160 | 5 |
 
-**Baseline validation through the API** (`reports/production_validation.json`, threshold 0.0176):
+**Baseline validation through the API** (`reports/production_validation.json`, threshold 0.0410):
 
 | Metric | Validation | Test, through the API |
 |---|---|---|
-| PR-AUC | 0.9988 | 0.9990 |
+| PR-AUC | 0.9988 | 0.9991 |
 | ROC-AUC | 0.9986 | 0.9990 |
-| Precision | 99.12% | 99.10% |
-| Recall | 99.55% | 99.65% |
-| False-positive rate | 0.58% | 0.59% |
-| Confusion matrix (TN, FP, FN, TP) | 20,276, 118, 60, 13,268 | 20,148, 119, 46, 13,149 |
+| Precision | 99.12% | 99.17% |
+| Recall | 99.56% | 99.63% |
+| False-positive rate | 0.58% | 0.54% |
+| Confusion matrix (TN, FP, FN, TP) | 20,276, 118, 58, 13,270 | 20,157, 110, 49, 13,146 |
 
 The API's scores equal the registered model's scores computed offline (largest difference 0.0e+00, same flag on 33,462 of 33,462 URLs).
 
@@ -419,11 +419,11 @@ The API's scores equal the registered model's scores computed offline (largest d
 
 | Batch | Inputs | Rejected | Drifted columns | Score drift | Precision | Recall | Alerts |
 |---|---|---|---|---|---|---|---|
-| clean_test | 33,462 | 0.00% | 0 of 11 | 0.002 | 99.10% | 99.65% | 0 |
+| clean_test | 33,462 | 0.00% | 0 of 11 | 0.002 | 99.17% | 99.63% | 0 |
 | random_values | 33,462 | 15.46% | 10 of 11 | 0.216 | - | - | 12 |
 | swapped_columns | 33,462 | 0.00% | 10 of 11 | 1.243 | - | - | 11 |
 | schema_change | 33,462 | 100.00% | - | - | - | - | 1 |
-| attacker_adaptation | 31,447 | 0.00% | 9 of 11 | 0.670 | 96.54% | 29.71% | 11 |
+| attacker_adaptation | 31,447 | 0.00% | 9 of 11 | 0.654 | 96.90% | 30.79% | 11 |
 <!-- generated:results end -->
 
 ## Reproducibility and limits
