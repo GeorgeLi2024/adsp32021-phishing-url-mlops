@@ -20,7 +20,7 @@ the whole lifecycle, and all of it runs from one `docker-compose.yml` and one sc
 5. **GitHub Actions** runs the same script on a clean machine and keeps the results.
 
 <!-- generated:headline start -->
-The champion model is registry version 1 (v1.0.0, lrl2 on data version 1). Scored through the deployed container, the held-out test set (33,462 URLs from websites not seen in training) gets PR-AUC 0.9991, precision 99.17% and recall 99.63% at the threshold chosen on validation data. The monitoring raised 0 alerts on the clean test batch and 35 on the four corrupted batches, each of which raised at least one. Numbers from https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/runs/45847622383.
+The champion model is registry version 1 (v1.0.0, lrl2 on data version 1). Scored through the deployed container, the held-out test set (33,462 URLs from websites not seen in training) gets PR-AUC 0.9991, precision 99.17% and recall 99.63% at the threshold chosen on validation data. The monitoring raised 0 alerts on the clean test batch and 35 on the four corrupted batches, each of which raised at least one. Numbers from https://github.com/GeorgeLi2024/adsp32021-phishing-url-mlops/actions/runs/45854317849.
 <!-- generated:headline end -->
 
 Details are in [Results](#results). Where each piece of evidence lives is in
@@ -382,8 +382,8 @@ All numbers below are written from the files in `reports/` by `tools/update_read
 
 | Data version | Winner | Trials | Search time | PR-AUC | ROC-AUC | Recall at precision >= 99% | PR-AUC, URLs with all 3 flags |
 |---|---|---|---|---|---|---|---|
-| 1: raw URL text | lrl2 | 29 | 438 s (budget 300 s) | 0.9988 | 0.9986 | 99.56% | 0.652 |
-| 2: scheme and www removed | lrl2 | 47 | 299 s (budget 300 s) | 0.9285 | 0.9316 | 64.73% | 0.446 |
+| 1: raw URL text | lrl2 | 33 | 460 s (budget 300 s) | 0.9988 | 0.9986 | 99.56% | 0.652 |
+| 2: scheme and www removed | lrl2 | 34 | 299 s (budget 300 s) | 0.9285 | 0.9316 | 64.73% | 0.446 |
 
 **Champion against the three-flag rule** (validation split): the rule has 0 false alarms and recall 98.74% (PR-AUC 0.9924); the champion has 118 false alarms and recall 99.56% (PR-AUC 0.9988). It catches 110 more phishing URLs and raises 118 more false alarms.
 
@@ -394,12 +394,12 @@ All numbers below are written from the files in `reports/` by `tools/update_read
 | 1 | majority_class | baseline | 0.3952 | - |
 | 1 | url_format_rules | baseline | 0.9924 | - |
 | 1 | automl_lrl1 | automl_best_trial | 0.9987 | 4 |
-| 1 | automl_lrl2 | automl_best_trial | 0.9988 | 22 |
+| 1 | automl_lrl2 | automl_best_trial | 0.9988 | 26 |
 | 1 | automl_xgboost | automl_best_trial | 0.9931 | 3 |
 | 2 | majority_class | baseline | 0.3952 | - |
 | 2 | url_format_rules | baseline | 0.9924 | - |
 | 2 | automl_lrl1 | automl_best_trial | 0.9262 | 1 |
-| 2 | automl_lrl2 | automl_best_trial | 0.9285 | 41 |
+| 2 | automl_lrl2 | automl_best_trial | 0.9285 | 28 |
 | 2 | automl_xgboost | automl_best_trial | 0.8160 | 5 |
 
 **Baseline validation through the API** (`reports/production_validation.json`, threshold 0.0410):

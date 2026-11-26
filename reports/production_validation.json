@@ -90,40 +90,40 @@
       "scored": 33462,
       "rejected": 0,
       "requests": 67,
-      "request_latency_p50_s": 0.022122879999869838,
-      "request_latency_p95_s": 0.04095652040000458
+      "request_latency_p50_s": 0.026680178000106025,
+      "request_latency_p95_s": 0.04133161500017195
     },
     "random_values": {
       "sent": 33462,
       "scored": 28288,
       "rejected": 5174,
       "requests": 67,
-      "request_latency_p50_s": 0.07821649700008493,
-      "request_latency_p95_s": 0.1475914186001091
+      "request_latency_p50_s": 0.09503777800000535,
+      "request_latency_p95_s": 0.20387406630004534
     },
     "swapped_columns": {
       "sent": 33462,
       "scored": 33462,
       "rejected": 0,
       "requests": 67,
-      "request_latency_p50_s": 0.009316400999978214,
-      "request_latency_p95_s": 0.01395594409998466
+      "request_latency_p50_s": 0.010324845000013738,
+      "request_latency_p95_s": 0.012541892800095409
     },
     "schema_change": {
       "sent": 33462,
       "scored": 0,
       "rejected": 33462,
       "requests": 67,
-      "request_latency_p50_s": 0.0026214260001324874,
-      "request_latency_p95_s": 0.0029920613999820486
+      "request_latency_p50_s": 0.002788032000125895,
+      "request_latency_p95_s": 0.0045321725000349025
     },
     "attacker_adaptation": {
       "sent": 31447,
       "scored": 31447,
       "rejected": 0,
       "requests": 63,
-      "request_latency_p50_s": 0.01956835900000442,
-      "request_latency_p95_s": 0.02627570879990344
+      "request_latency_p50_s": 0.03881795699999202,
+      "request_latency_p95_s": 0.06990636730001823
     }
   },
   "attacker_adaptation": {
@@ -141,7 +141,7 @@
   "monitoring_summary": [
     {
       "batch": "clean_test",
-      "date": "2026-11-26T15:45:19",
+      "date": "2026-11-26T16:27:45",
       "rejected_share": 0.0,
       "inputs": 33462,
       "drifted_columns_share": 0.0,
@@ -162,7 +162,7 @@
     },
     {
       "batch": "random_values",
-      "date": "2026-11-26T15:46:27",
+      "date": "2026-11-26T16:28:30",
       "rejected_share": 0.1546231546231546,
       "inputs": 33462,
       "drifted_columns_share": 0.9090909090909092,
@@ -183,7 +183,7 @@
     },
     {
       "batch": "swapped_columns",
-      "date": "2026-11-26T15:47:03",
+      "date": "2026-11-26T16:29:12",
       "rejected_share": 0.0,
       "inputs": 33462,
       "drifted_columns_share": 0.9090909090909092,
@@ -204,7 +204,7 @@
     },
     {
       "batch": "schema_change",
-      "date": "2026-11-26T15:47:30",
+      "date": "2026-11-26T16:29:45",
       "rejected_share": 1.0,
       "inputs": 33462,
       "drifted_columns_share": null,
@@ -225,7 +225,7 @@
     },
     {
       "batch": "attacker_adaptation",
-      "date": "2026-11-26T15:48:12",
+      "date": "2026-11-26T16:30:50",
       "rejected_share": 0.0,
       "inputs": 31447,
       "drifted_columns_share": 0.8181818181818182,

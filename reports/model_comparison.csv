@@ -2,10 +2,10 @@ data_version,candidate,kind,val_pr_auc,val_roc_auc,val_recall_at_p99,val_pr_auc_
 1,majority_class,baseline,0.3952315995492557,0.5,0.0,0.008170411438576,,False
 1,url_format_rules,baseline,0.9923768689018814,0.9936974789915968,0.9873949579831932,0.008170411438576,,False
 1,automl_lrl1,automl_best_trial,0.998736807252501,,,,4.0,False
-1,automl_lrl2,automl_best_trial,0.9987591658438676,,,,22.0,True
+1,automl_lrl2,automl_best_trial,0.9987591658438676,,,,26.0,True
 1,automl_xgboost,automl_best_trial,0.9931463882615263,,,,3.0,False
 2,majority_class,baseline,0.3952315995492557,0.5,0.0,0.008170411438576,,False
 2,url_format_rules,baseline,0.9923768689018814,0.9936974789915968,0.9873949579831932,0.008170411438576,,False
 2,automl_lrl1,automl_best_trial,0.9261808563318084,,,,1.0,False
-2,automl_lrl2,automl_best_trial,0.9284631358590282,,,,41.0,True
+2,automl_lrl2,automl_best_trial,0.9284631358590282,,,,28.0,True
 2,automl_xgboost,automl_best_trial,0.8159817045931951,,,,5.0,False

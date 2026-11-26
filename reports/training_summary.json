@@ -34,7 +34,7 @@
     "data_version": 1,
     "feature_version": "char-tfidf-3to5-100k",
     "threshold": 0.04095016047358513,
-    "run_id": "30808f739cc647a18ee3805b5d4b7de3",
+    "run_id": "09eca98518734244830b227b99e0de46",
     "scikit_learn": "1.9.1",
     "model_sha256": "2974c16b84a265a3914a98ff6fa1da3e6ff62c0e1752c57db8dad4963d30fa55",
     "max_url_length": 2048,
@@ -98,13 +98,13 @@
         "f1": 0.9936575052854123
       }
     },
-    "automl_trials": 29,
-    "automl_search_seconds": 437.979541915,
+    "automl_trials": 33,
+    "automl_search_seconds": 460.233619525,
     "automl_time_budget_s": 300,
     "settings_hash": "c38c0fd863c1",
     "registered_version": 1,
-    "parent_run_id": "758203776ccf45358cdc614e889172ad",
-    "best_run_id": "30808f739cc647a18ee3805b5d4b7de3",
+    "parent_run_id": "e3b12824b1d14451bd0f4ebe9632584a",
+    "best_run_id": "09eca98518734244830b227b99e0de46",
     "feature_version": "char-tfidf-3to5-100k",
     "flaml_pipeline_ap_difference": 0.0,
     "train_rows": 168178,
@@ -152,7 +152,7 @@
       "val_roc_auc": null,
       "val_recall_at_p99": null,
       "val_pr_auc_format_flag_subgroup": null,
-      "trials": 22.0,
+      "trials": 26.0,
       "selected": true
     },
     {
@@ -207,7 +207,7 @@
       "val_roc_auc": null,
       "val_recall_at_p99": null,
       "val_pr_auc_format_flag_subgroup": null,
-      "trials": 41.0,
+      "trials": 28.0,
       "selected": true
     },
     {
