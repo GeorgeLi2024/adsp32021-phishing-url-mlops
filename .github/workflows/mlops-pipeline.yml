@@ -2,7 +2,7 @@
 #
 #   checks    fast (about 3 minutes): unit tests, a tiny AutoML + MLflow smoke test, DAG
 #             parsing with Airflow, compose validation, docstring and test-isolation checks
-#   pipeline  slow (about 35 minutes): scripts/run_all.sh brings up docker-compose.yml and
+#   pipeline  slow (about 34 minutes): scripts/run_all.sh brings up docker-compose.yml and
 #             runs Airflow DAGs end to end, the same script as on a laptop. Then
 #             screenshots of the web pages, the architecture image, logs and the slide deck.
 #             Everything is uploaded as the artifact evidence-<run number>.

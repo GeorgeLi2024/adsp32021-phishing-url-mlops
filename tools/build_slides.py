@@ -390,7 +390,7 @@ def slide_eda(deck, run):
     cleaning, eda = run.preparation["cleaning_v1"], run.preparation["eda_v1"]
     splits = cleaning["rows_per_split"]
     slide = deck.slide("Data and exploratory analysis",
-                       "Training and validation rows only; the test rows stay unseen until production validation")
+                       "Exploration uses training and validation rows only; the test rows stay unseen until production validation")
     deck.table(slide, Inches(0.6), Inches(1.6), Inches(5.6), [
         ["Step", "Rows"], ["Source rows", f"{cleaning['raw_rows']:,}"],
         ["Exact duplicate URLs removed", f"{cleaning['duplicate_rows_removed']:,}"],
@@ -423,7 +423,7 @@ def slide_metric(deck, run):
     deck.bullets(slide, Inches(0.6), Inches(1.5), Inches(6.9), Inches(5.4), [
         ("Model selection: PR-AUC (average precision)",),
         "• How well phishing URLs are ranked above legitimate ones, over every threshold.",
-        "• Built on the phishing class, so the many easy legitimate URLs do not inflate it as they inflate accuracy and ROC-AUC.",
+        "• Computed on the phishing class: legitimate URLs scored below every phishing URL leave it unchanged, while they raise accuracy and ROC-AUC.",
         ("Operating point: best recall at precision of at least 99%",),
         "• Of the thresholds whose validation precision is at least 99%, take those with the best recall and, "
         "among them, the highest one: the fewest false alarms for the same phishing caught.",
@@ -474,7 +474,7 @@ def slide_architecture(deck, run):
                   bold=True, align=PP_ALIGN.CENTER)
     deck.text_box(slide, Inches(0.45), Inches(6.1), Inches(12.4), Inches(0.8), [
         "GitHub Actions (week 1) runs scripts/run_all.sh, the same script and docker-compose.yml as on a "
-        "laptop; the run's reports, screenshots, logs and this deck are its artifact."], size=13)
+        "laptop; the run's reports, screenshots and logs are its artifact, and this deck is built from them."], size=13)
 
 
 def slide_data_versions(deck, run):
@@ -501,7 +501,7 @@ def slide_data_versions(deck, run):
                   color=BLUE, bold=True)
     deck.text_box(slide, Inches(0.5), Inches(6.0), Inches(12.3), Inches(0.9), [
         "Both versions use the same website-grouped split, so their test rows are identical. Every MLflow run logs its data version, "
-        "feature version and settings hash. The model of version 2 includes the same normalization as a pipeline step, "
+        "and each version's parent run also logs the feature version and settings hash. The model of version 2 includes the same normalization as a pipeline step, "
         "so the API always takes a raw URL."], size=13)
 
 
@@ -743,10 +743,10 @@ def slide_concept_drift(deck, run):
                        "Inputs look normal one by one; the labels reveal the damage")
     deck.picture(slide, run.image("screenshots/evidently_tests_attacker.png"), Inches(0.6), Inches(1.5), Inches(7.6), Inches(5.35))
     deck.bullets(slide, Inches(8.5), Inches(1.6), Inches(4.4), Inches(5.2), [
-        ("Before labels arrive",),
+        ("From the inputs alone (no labels needed)",),
         f"• Drifted columns: {round(float(rows['attacker_adaptation']['drifted_columns_share']) * 11)} of 11; "
         f"score drift {float(rows['attacker_adaptation']['drift_score']):.2f}.",
-        ("When labels arrive",),
+        ("From the labels (released after scoring)",),
         f"• Recall: {pct(test['recall'])} on the clean batch, {pct(attacker['recall'])} on this one.",
         f"• Precision: {pct(test['precision'])} on the clean batch, {pct(attacker['precision'])} on this one.",
         "• " + ("The recall test failed on this batch, so it raises an alert." if recall_alerts(run)

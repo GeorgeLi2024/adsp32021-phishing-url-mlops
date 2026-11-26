@@ -114,8 +114,8 @@ there (`python -m phishing.steps <step>`). So the two sets of pins never have to
 
 - **Model selection: PR-AUC** (average precision) of the phishing class on the validation
   split. It measures how well phishing URLs are ranked above legitimate ones over all
-  thresholds and, unlike accuracy or ROC-AUC, is not inflated by the many easy legitimate
-  URLs.
+  thresholds. Legitimate URLs scored below every phishing URL leave it unchanged, while they
+  raise accuracy and ROC-AUC.
 - **Operating point:** a flag would feed a warn or block list, so a false alarm (blocking a
   real website) is the costly error. Among all score thresholds whose validation precision
   is at least 99%, the rule takes those with the best recall and, of those, the highest one
@@ -160,7 +160,8 @@ results. One Delta table (`urls`), one loader (`load_version`), one variable nam
 | `production_batches` v1 to v4 | roll back to v0 each time | one corruption each | drift simulation |
 
 `phishing/config.py` names the data versions, the TF-IDF settings and the AutoML settings in
-one place, and every MLflow run logs its data version, feature version and settings hash.
+one place. Every MLflow run logs its data version, and each data version's parent run also logs
+the feature version and settings hash.
 
 ## Run it locally
 
@@ -180,7 +181,7 @@ That is the whole pipeline, and it is exactly what the GitHub Actions workflow r
 AutoML time budget and the CPU threads are set in `.env`, which is created from `.env.example` on
 the first run (600 seconds and 4 threads). The reported results come from a GitHub-hosted 2-core
 runner with a 300 second budget and 2 threads, where `run_all.sh` took about 28 minutes and the
-whole job about 35; to repeat those settings, set `AUTOML_TIME_BUDGET_S=300` and
+whole job about 34; to repeat those settings, set `AUTOML_TIME_BUDGET_S=300` and
 `AUTOML_N_JOBS=2` in `.env`. When it ends, the stack is still running:
 
 | What | Address |
@@ -317,7 +318,7 @@ version, estimator, threshold, validation scores, settings hash and git commit.
   docstring and test-isolation checks, the unit tests, a smoke test that runs the real FLAML
   call and an MLflow round trip on 600 synthetic URLs, the API contract tests, a parse of the
   three DAGs with Airflow 3.4.0 itself, and `docker compose config`.
-- **pipeline** (about 35 minutes on the 2-core runner): `./scripts/run_all.sh` on the runner, then Playwright
+- **pipeline** (about 34 minutes on the 2-core runner): `./scripts/run_all.sh` on the runner, then Playwright
   screenshots of the Airflow, MLflow, API docs and Evidently pages, the architecture diagram
   rendered from Mermaid, logs and image digests, and the slide deck built from the run's own
   files. Everything is uploaded as the artifact `evidence-<run number>`.
