@@ -4,8 +4,8 @@
 #   1. build the images and start Postgres, MLflow and Airflow
 #   2. run the training DAG (data versions, AutoML, registry, export of the champion)
 #   3. build and start the API container and the Evidently dashboard
-#   4. test the running API
-#   5. unpause the scheduled monitoring DAG and wait for its first scheduled run
+#   4. unpause the scheduled monitoring DAG and require a fresh successful scheduled run
+#   5. test the running API (after the gate, because the tests send refused inputs on purpose)
 #   6. run the production validation DAG (clean batch, four corrupted batches, alerts)
 #   7. export the MLflow tracking data
 #   8. check that the monitoring found nothing in the clean batch and something in every

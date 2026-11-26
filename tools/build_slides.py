@@ -3,9 +3,10 @@
 
     python tools/build_slides.py <repository folder> <output.pptx>
 
-Every number on the slides is read from reports/ (JSON and CSV written by the Airflow
-DAGs); every picture is a figure or screenshot captured by the same run. Nothing is
-typed by hand, so the deck always matches the run it was built from. If a report file a
+Every measured result on the slides is read from reports/ (JSON and CSV written by the
+Airflow DAGs); every picture is a figure or screenshot captured by the same run. Only
+fixed settings (the 70/15/15 split, the 2,048-character limit, the 99% precision target,
+the 11 monitored columns) are written in the text, so the deck matches the run it was built from. If a report file a
 slide needs is missing, the script lists everything missing and stops. If only a
 screenshot is missing (they depend on web pages rendering), the deck is still built with a
 labelled placeholder where the picture belongs and the script then exits with an error
@@ -698,7 +699,7 @@ def slide_corruptions(deck, run):
         "• Schema change: every request is refused with HTTP 422, so the rejected share goes to 100%.",
         "• Phishing copying the legitimate format: " + attacker_sentence(run),
         "• Inputs sent per batch: " + ", ".join(f"{name} {value['sent']:,}" for name, value in sent.items())
-        + " (rewritten phishing URLs that became identical are sent once)."],
+        + " (after the rewrite, URLs that became identical are sent once)."],
         size=14)
 
 
@@ -766,7 +767,7 @@ def slide_reproducibility(deck, run):
         "• ./scripts/run_all.sh builds the images, runs the Airflow DAGs, tests the API and checks the alerts.",
         f"• These slides were built from the files of {ci}.",
         ("What reproduces exactly",),
-        "• Dataset checksum, splits, baselines and the four corruptions.",
+        "• Dataset checksum, splits, the two baseline models and the four corruptions.",
         ("What varies",),
         f"• AutoML picks its configuration partly by measured trial time, so a rerun can choose a slightly different one; "
         f"the registered model (v{served['semver']}) and its run id are the record."], size=14)

@@ -182,7 +182,9 @@ AutoML time budget and the CPU threads are set in `.env`, which is created from 
 the first run (600 seconds and 4 threads). The reported results come from a GitHub-hosted 2-core
 runner with a 300 second budget and 2 threads, where `run_all.sh` took about 28 minutes and the
 whole job about 34; to repeat those settings, set `AUTOML_TIME_BUDGET_S=300` and
-`AUTOML_N_JOBS=2` in `.env`. When it ends, the stack is still running:
+`AUTOML_N_JOBS=2` in `.env`. The script first clears `reports/`, so a local run replaces the
+committed results (`git restore reports` brings them back; the screenshots and the architecture
+image come from the CI workflow, not from `run_all.sh`). When it ends, the stack is still running:
 
 | What | Address |
 |---|---|
@@ -435,8 +437,9 @@ The API's scores equal the registered model's scores computed offline (largest d
   Dockerfiles; the CI artifact lists the image digests and the `pip freeze` of both images.
 - The dataset is checked against its SHA-256; the split depends only on a hash of each
   website group and seed 2026; FLAML, the corruptions and the baselines use seed 2026.
-  Rerunning gives the same data versions, splits, baselines and corruptions; the chosen model,
-  its threshold and the exact alert counts can differ, the threshold most, because even a refit of
+  Rerunning gives the same data versions, splits, baseline models and corruptions; the chosen
+  model, its threshold, the monitoring reference built from its validation scores and the exact
+  alert counts can differ, the threshold most, because even a refit of
   the same configuration on another machine gives slightly different weights. The numbers in
   `reports/` and on the slides all come from one CI run.
 - **AutoML tolerance.** FLAML picks estimators partly by measured trial time, so a rerun on
