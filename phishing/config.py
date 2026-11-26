@@ -56,7 +56,7 @@ TARGET = "phishing"                                 # our target: 1 = phishing, 
 #    change B, EDA, model). All versions are versions of ONE Delta table, `urls`,
 #    read by ONE loader, data.load_version("urls", n).
 # -----------------------------------------------------------------------------
-RAW_DATA_VERSION = 0                                  # the source rows exactly as downloaded
+RAW_DATA_VERSION = 0                                  # every source row, URL and label as downloaded
 DATA_VERSIONS = {1: "raw URL text", 2: "scheme and www removed"}
 FEATURE_VERSION = "char-tfidf-3to5-100k"              # names the TF-IDF settings below
 
