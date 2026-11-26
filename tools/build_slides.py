@@ -584,7 +584,8 @@ def slide_registry(deck, run):
         "• PATCH: a threshold-only change.",
         ("Deployment",),
         f"• Champion rule: highest validation PR-AUC (here data version {served['data_version']}).",
-        f"• The image phishing-url-api:{served['semver']} is built from the alias, so moving the alias changes what is deployed."],
+        f"• The export step loads the alias and the image phishing-url-api:{served['semver']} is built from that export; "
+        "moving the alias, then rerunning the export and the image build, changes what is deployed."],
         size=13)
 
 

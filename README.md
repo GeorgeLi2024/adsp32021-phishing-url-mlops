@@ -197,12 +197,12 @@ generated file with `./scripts/clean.sh`.
 
 | Step | Command it runs | Expected result | Time in the reported run (2-core runner, 300 s budget) |
 |---|---|---|---|
-| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 6 min |
-| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 15 min |
-| 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | steps 3 to 5 together: 2 min |
-| 4 | `dagctl.py wait-scheduled phishing_monitoring --unpause` | a fresh successful scheduled run before any test traffic. A fresh failure stops the pipeline | (in the 4 min above) |
-| 5 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt`. The refused test requests make the scheduled run that checks their window red | (in the 4 min above) |
-| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 4 min |
+| 1 | `docker compose build`, `docker compose up -d ...`, `dagctl.py wait-stack` | Postgres, MLflow, Airflow up; the three DAGs registered | 7 min |
+| 2 | `dagctl.py run phishing_training` | ten tasks green; `serving/model/model_info.json`; reports | 13 min |
+| 3 | `docker compose --profile serve build/up api evidently-ui` | `http://localhost:8000/health` answers with the champion's semver | steps 3 to 5 together: 3 min |
+| 4 | `dagctl.py wait-scheduled phishing_monitoring --unpause` | a fresh successful scheduled run before any test traffic. A fresh failure stops the pipeline | (in the 3 min above) |
+| 5 | `pytest tests/test_live_api.py` inside the stack, `scripts/api_demo.sh` | 7 tests pass; `reports/api_demo.txt`. The refused test requests make the scheduled run that checks their window red | (in the 3 min above) |
+| 6 | `dagctl.py run phishing_production_validation` | all tasks green; the monitoring runs for the four corrupted batches are red | 5 min |
 | 7 | `tools/export_mlflow.py`, `pg_dump`, artifact tarball | `reports/mlflow_runs.csv`, `.runtime/export/*` | under 1 min |
 | 8 | `tools/check_alerts.py` | `PASS` on all five batches; exit status 0 | seconds |
 
@@ -317,7 +317,7 @@ version, estimator, threshold, validation scores, settings hash and git commit.
   docstring and test-isolation checks, the unit tests, a smoke test that runs the real FLAML
   call and an MLflow round trip on 600 synthetic URLs, the API contract tests, a parse of the
   three DAGs with Airflow 3.4.0 itself, and `docker compose config`.
-- **pipeline** (about 50 to 60 minutes): `./scripts/run_all.sh` on the runner, then Playwright
+- **pipeline** (about 35 minutes on the 2-core runner): `./scripts/run_all.sh` on the runner, then Playwright
   screenshots of the Airflow, MLflow, API docs and Evidently pages, the architecture diagram
   rendered from Mermaid, logs and image digests, and the slide deck built from the run's own
   files. Everything is uploaded as the artifact `evidence-<run number>`.
